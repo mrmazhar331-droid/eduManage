@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/account-link.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Principal | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --navy-light: #1c3f6e;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); }
+
+    .navbar {
+      background: var(--navy);
+      padding: 14px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo { color: #fff; font-size: 22px; font-weight: 700; }
+    .logo span { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 18px; color: #dbe4f0; font-size: 15px; }
+    .btn-logout {
+      background: var(--gold); color: var(--navy); border: none;
+      padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    .btn-logout:hover { background: #dcb534; }
+
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+
+    .sidebar { width: 240px; background: #fff; border-right: 1px solid #e2e8f0; padding: 24px 14px; }
+    .school-name { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 0 10px 4px; }
+    .school-title { font-size: 17px; font-weight: 700; color: var(--navy); margin: 0 10px 22px; }
+    .tab-btn {
+      display: block; width: 100%; text-align: left; text-decoration: none;
+      background: none; border: none; padding: 12px 14px; margin-bottom: 4px;
+      border-radius: 8px; font-size: 15px; color: var(--text); cursor: pointer; font-family: inherit;
+    }
+    .tab-btn:hover { background: var(--bg); }
+    .tab-btn.active { background: var(--navy); color: #fff; font-weight: 600; }
+
+    .main { flex: 1; padding: 34px; max-width: 1200px; }
+    .main h1 { color: var(--navy); font-size: 26px; margin-bottom: 6px; }
+    .main .sub { color: var(--muted); margin-bottom: 26px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; margin-bottom: 26px; }
+    .stat {
+      background: #fff; border-radius: 10px; padding: 22px;
+      border-top: 4px solid var(--gold); box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .stat .num { font-size: 28px; font-weight: 700; color: var(--navy); }
+    .stat .label { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+    .panel {
+      background: #fff; border-radius: 10px; padding: 26px; margin-bottom: 26px;
+      box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .panel h2 { color: var(--navy); font-size: 18px; margin-bottom: 16px; }
+    .hint { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; align-items: end; margin-bottom: 20px; }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--navy); }
+    input {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d9e6; border-radius: 6px;
+      font-size: 14px; font-family: inherit; background: #fff;
+    }
+    input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2); }
+
+    .btn {
+      background: var(--gold); color: var(--navy); border: none; padding: 11px 22px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit;
+      text-decoration: none; display: inline-block;
+    }
+    .btn:hover { background: #dcb534; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; background: var(--navy); color: #fff; padding: 12px 14px; font-weight: 600; white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid #e8edf3; }
+    tr:hover td { background: #fafbfd; }
+    .empty { text-align: center; color: var(--muted); padding: 24px; }
+
+    .pill { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .pill.good { background: #e8f6ee; color: #1d6b3e; }
+    .pill.low { background: #fdecea; color: #a12a1f; }
+    .pill.warn { background: #fff3d6; color: #8a6200; }
+    .pill.none { background: #eef2f8; color: var(--muted); }
+
+    .bar { background: #e8edf3; border-radius: 6px; height: 8px; width: 110px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    .bar i { display: block; height: 100%; background: var(--gold); }
+    .bar i.good { background: #2e9e5b; }
+    .bar i.low { background: #d64545; }
+
+    .today-row { display: flex; gap: 22px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+    .today-row b { color: var(--navy); font-size: 18px; }
+
+    .notice-item { padding: 12px 0; border-bottom: 1px solid #e8edf3; }
+    .notice-item:last-child { border-bottom: none; }
+    .notice-item .t { font-weight: 600; color: var(--navy); }
+    .notice-item .m { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .toast {
+      position: fixed; top: 80px; right: 24px; padding: 14px 20px; border-radius: 8px;
+      font-size: 14px; display: none; z-index: 20; box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      background: #fdecea; color: #a12a1f; border: 1px solid #f5c2bd;
+    }
+
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 14px; }
+      .school-name, .school-title { display: none; }
+      .tab-btn { width: auto; margin: 0; }
+      .main { padding: 20px; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 24 24 5 14 24 4Z" fill="none" stroke="var(--logo-icon-outline)" stroke-width="3.2" stroke-linejoin="round"/><path d="M5 15 24 25 24 44 5 34Z" fill="var(--logo-icon-left)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25 43 15 43 34 24 44Z" fill="var(--logo-icon-right)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25V44M9 22.5V32.8M9 22.5 18.5 27.5M9 27.7 18.5 32.7M9 32.8 18.5 37.8M28.5 34V28L32.5 30.8 38.5 23.8V31" fill="none" stroke="var(--logo-icon-detail)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="logo-word">EduManage</span></div>
+    <div class="nav-right">
+      <span id="userName"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+    </div>
+  </nav>
+
+  <div class="layout role-layout">
+    <aside class="sidebar app-sidebar role-sidebar" id="roleSidebar" data-role="principal" aria-label="Principal menu"></aside>
+    <script src="/role-sidebar.js"></script>
+
+    <main class="main role-main">
+
+      <!-- Overview -->
+      <section class="tab active" id="tab-overview">
+        <h1>Principal Dashboard</h1>
+        <p class="sub">The whole school at a glance</p>
+
+        <div class="stats">
+          <div class="stat"><div class="num" id="oStudents">0</div><div class="label">Students</div></div>
+          <div class="stat"><div class="num" id="oTeachers">0</div><div class="label">Teachers</div></div>
+          <div class="stat"><div class="num" id="oClasses">0</div><div class="label">Classes</div></div>
+          <div class="stat"><div class="num" id="oAttPct">-</div><div class="label">Attendance Today</div></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="num" id="oCollected">Rs. 0</div><div class="label">Fee Collected This Month</div></div>
+          <div class="stat"><div class="num" id="oOutstanding">Rs. 0</div><div class="label">Total Outstanding Fee</div></div>
+          <div class="stat"><div class="num" id="oDefaulters">0</div><div class="label">Defaulter Students</div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <h2>Today's Attendance</h2>
+            <div class="today-row" id="todayRow"></div>
+            <p class="hint" style="margin-top:14px;" id="todayHint"></p>
+          </div>
+          <div class="panel">
+            <h2>Latest Notices</h2>
+            <div id="noticeList"></div>
+            <p style="margin-top:14px;"><a class="btn" href="/notices.html">Open Notice Board</a></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attendance -->
+      <section class="tab" id="tab-attendance">
+        <h1>Attendance</h1>
+        <p class="sub">Class-wise attendance of any day</p>
+
+        <div class="panel">
+          <h2>Attendance by Class</h2>
+          <div class="form-row">
+            <div><label>Date</label><input type="date" id="attDate"></div>
+            <div><button class="btn" id="attBtn" type="button">Show</button></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Class</th><th>Students</th><th>Present</th><th>Absent</th><th>Late</th><th>Leave</th><th>Not Marked</th><th>Attendance</th></tr>
+              </thead>
+              <tbody id="attBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Low Attendance Students</h2>
+          <p class="hint">Students below 75% in the selected month. Present and Late days count as attended.</p>
+          <div class="form-row">
+            <div><label>Month</label><input type="month" id="lowMonth"></div>
+            <div><button class="btn" id="lowBtn" type="button">Show</button></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Class</th><th>Days Marked</th><th>Absent Days</th><th>Attendance</th></tr></thead>
+              <tbody id="lowBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Teachers -->
+      <section class="tab" id="tab-teachers">
+        <h1>Teachers</h1>
+        <p class="sub" id="teachersSub">Teaching load and today's attendance entry</p>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Teacher</th><th>Email</th><th>Phone</th><th>Classes</th><th>Periods Today</th><th>Periods This Week</th><th>Attendance Marked Today</th></tr>
+              </thead>
+              <tbody id="teachersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fees -->
+      <section class="tab" id="tab-fees">
+        <h1>Fees</h1>
+        <p class="sub">Monthly fee report of every class</p>
+
+        <div class="panel">
+          <div class="form-row">
+            <div><label>Month</label><input type="month" id="feeMonth"></div>
+            <div><button class="btn" id="feeBtn" type="button">Show</button></div>
+          </div>
+
+          <div class="stats" style="margin-bottom:22px;">
+            <div class="stat"><div class="num" id="fBilled">Rs. 0</div><div class="label">Billed</div></div>
+            <div class="stat"><div class="num" id="fCollected">Rs. 0</div><div class="label">Collected</div></div>
+            <div class="stat"><div class="num" id="fOutstanding">Rs. 0</div><div class="label">Outstanding</div></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Class</th><th>Vouchers</th><th>Billed</th><th>Collected</th><th>Outstanding</th><th>Collection</th></tr></thead>
+              <tbody id="feeBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ---------- Helpers ----------
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function money(n) {
+      return 'Rs. ' + Number(n).toLocaleString('en-US');
+    }
+
+    function classLabel(c) {
+      return c.name + (c.section ? ' - ' + c.section : '');
+    }
+
+    function todayString() {
+      const now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+
+    function pctPill(p) {
+      if (p === null) return '<span class="pill none">Not marked</span>';
+      return '<span class="pill ' + (p >= 75 ? 'good' : 'low') + '">' + p + '%</span>';
+    }
+
+    async function request(url) {
+      const res = await fetch(url);
+      if (res.status === 401) { window.location.href = '/login.html'; return { success: false }; }
+      if (res.status === 403) { window.location.href = '/dashboard.html'; return { success: false }; }
+      return res.json();
+    }
+
+    let toastTimer;
+    function showError(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.style.display = 'none'; }, 4000);
+    }
+
+    // ---------- Tabs ----------
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ---------- Overview ----------
+    function audienceLabel(n) {
+      if (n.audience === 'all') return 'Everyone';
+      if (n.audience === 'teachers') return 'Teachers';
+      if (n.audience === 'parents') return 'Parents';
+      return classLabel({ name: n.class_name, section: n.section });
+    }
+
+    async function loadOverview() {
+      const d = await request('/api/principal/overview');
+      if (!d.success) return;
+
+      document.getElementById('oStudents').textContent = d.students;
+      document.getElementById('oTeachers').textContent = d.teachers;
+      document.getElementById('oClasses').textContent = d.classes;
+      document.getElementById('oAttPct').textContent = d.attendance_today.percentage === null ? '-' : d.attendance_today.percentage + '%';
+      document.getElementById('oCollected').textContent = money(d.fees.collected_this_month);
+      document.getElementById('oOutstanding').textContent = money(d.fees.outstanding_total);
+      document.getElementById('oDefaulters').textContent = d.fees.defaulters;
+
+      const a = d.attendance_today;
+      document.getElementById('todayRow').innerHTML =
+        '<div><b>' + a.present + '</b><br>Present</div>' +
+        '<div><b>' + a.absent + '</b><br>Absent</div>' +
+        '<div><b>' + a.late + '</b><br>Late</div>' +
+        '<div><b>' + a.leave + '</b><br>Leave</div>';
+      document.getElementById('todayHint').textContent = a.marked === 0
+        ? 'No attendance has been marked yet today.'
+        : a.marked + ' of ' + d.students + ' students have been marked today.';
+
+      const list = document.getElementById('noticeList');
+      if (d.notices.length === 0) {
+        list.innerHTML = '<p class="hint">No notices yet.</p>';
+      } else {
+        list.innerHTML = d.notices.map(function (n) {
+          const when = new Date(n.created_at.replace(' ', 'T') + 'Z').toLocaleDateString([], { day: 'numeric', month: 'short' });
+          return '<div class="notice-item"><div class="t">' + esc(n.title) + '</div><div class="m">' +
+            esc(audienceLabel(n)) + ' &middot; ' + esc(when) + '</div></div>';
+        }).join('');
+      }
+    }
+
+    // ---------- Attendance ----------
+    async function loadAttendance() {
+      const date = document.getElementById('attDate').value;
+      if (!date) return;
+      const d = await request('/api/principal/attendance?date=' + date);
+      if (!d.success) { showError(d.message); return; }
+
+      const body = document.getElementById('attBody');
+      if (d.classes.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" class="empty">No classes yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = d.classes.map(function (c) {
+        return '<tr><td>' + esc(classLabel(c)) + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + c.absent +
+          '</td><td>' + c.late + '</td><td>' + c.leave + '</td><td>' + c.not_marked + '</td><td>' + pctPill(c.percentage) + '</td></tr>';
+      }).join('');
+    }
+
+    async function loadLow() {
+      const month = document.getElementById('lowMonth').value;
+      if (!month) return;
+      const d = await request('/api/principal/low-attendance?month=' + month);
+      if (!d.success) { showError(d.message); return; }
+
+      const body = document.getElementById('lowBody');
+      if (d.students.length === 0) {
+        body.innerHTML = '<tr><td colspan="5" class="empty">No students below 75% in this month.</td></tr>';
+        return;
+      }
+      body.innerHTML = d.students.map(function (s) {
+        return '<tr><td>' + esc(s.full_name) + ' <span style="color:var(--muted)">(Roll ' + esc(s.roll_no) + ')</span></td><td>' +
+          esc(classLabel(s)) + '</td><td>' + s.total + '</td><td>' + s.absent + '</td><td>' + pctPill(s.percentage) + '</td></tr>';
+      }).join('');
+    }
+
+    document.getElementById('attBtn').addEventListener('click', loadAttendance);
+    document.getElementById('attDate').addEventListener('change', loadAttendance);
+    document.getElementById('lowBtn').addEventListener('click', loadLow);
+    document.getElementById('lowMonth').addEventListener('change', loadLow);
+
+    // ---------- Teachers ----------
+    async function loadTeachers() {
+      const d = await request('/api/principal/teachers');
+      if (!d.success) return;
+
+      document.getElementById('teachersSub').textContent = "Teaching load and today's (" + d.day + ') attendance entry';
+
+      const body = document.getElementById('teachersBody');
+      if (d.teachers.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="empty">No teachers yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = d.teachers.map(function (t) {
+        let marked;
+        if (t.marked_today > 0) marked = '<span class="pill good">Yes (' + t.marked_today + ' students)</span>';
+        else if (t.periods_today > 0) marked = '<span class="pill warn">Not yet</span>';
+        else marked = '<span class="pill none">No periods today</span>';
+
+        return '<tr><td>' + esc(t.full_name) + '</td><td>' + esc(t.email) + '</td><td>' + esc(t.phone || '-') +
+          '</td><td>' + t.classes + '</td><td>' + t.periods_today + '</td><td>' + t.periods_week + '</td><td>' + marked + '</td></tr>';
+      }).join('');
+    }
+
+    // ---------- Fees ----------
+    async function loadFees() {
+      const month = document.getElementById('feeMonth').value;
+      const d = await request('/api/principal/fees' + (month ? '?month=' + month : ''));
+      if (!d.success) { showError(d.message); return; }
+      document.getElementById('feeMonth').value = d.month;
+
+      document.getElementById('fBilled').textContent = money(d.totals.billed);
+      document.getElementById('fCollected').textContent = money(d.totals.collected);
+      document.getElementById('fOutstanding').textContent = money(d.totals.outstanding);
+
+      const body = document.getElementById('feeBody');
+      if (d.classes.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">No classes yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = d.classes.map(function (c) {
+        let collection = '<span class="pill none">No vouchers</span>';
+        if (c.percentage !== null) {
+          const css = c.percentage >= 75 ? 'good' : (c.percentage < 40 ? 'low' : '');
+          collection = '<span class="bar"><i class="' + css + '" style="width:' + c.percentage + '%"></i></span>' + c.percentage + '%';
+        }
+        return '<tr><td>' + esc(classLabel(c)) + '</td><td>' + c.vouchers + '</td><td>' + money(c.billed) + '</td><td>' +
+          money(c.collected) + '</td><td>' + money(c.outstanding) + '</td><td>' + collection + '</td></tr>';
+      }).join('');
+    }
+
+    document.getElementById('feeBtn').addEventListener('click', loadFees);
+    document.getElementById('feeMonth').addEventListener('change', loadFees);
+
+    // ---------- Logout ----------
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    // ---------- Start ----------
+    async function init() {
+      const res = await fetch('/api/me');
+      if (!res.ok) { window.location.href = '/login.html'; return; }
+      const me = await res.json();
+      if (me.user.role !== 'principal') { window.location.href = '/dashboard.html'; return; }
+
+      document.getElementById('userName').textContent = me.user.full_name;
+
+      const today = todayString();
+      const attDate = document.getElementById('attDate');
+      attDate.value = today;
+      attDate.max = today;
+      document.getElementById('lowMonth').value = today.slice(0, 7);
+      document.getElementById('feeMonth').value = '';
+
+      loadOverview();
+      loadAttendance();
+      loadLow();
+      loadTeachers();
+      loadFees();
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+</body>
+</html>

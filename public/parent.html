@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/account-link.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parent | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --navy-light: #1c3f6e;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+      --present: #2e9e5b;
+      --absent: #d64545;
+      --late: #e0a100;
+      --leave: #3b6fb6;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); }
+
+    .navbar {
+      background: var(--navy);
+      padding: 14px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo { color: #fff; font-size: 22px; font-weight: 700; }
+    .logo span { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 18px; color: #dbe4f0; font-size: 15px; }
+    .btn-logout {
+      background: var(--gold); color: var(--navy); border: none;
+      padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    .btn-logout:hover { background: #dcb534; }
+
+    .welcome {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff; padding: 36px 40px;
+    }
+    .welcome h1 { font-size: 28px; margin-bottom: 6px; }
+    .welcome p { color: #cbd5e1; }
+    .role-badge {
+      display: inline-block; background: var(--gold); color: var(--navy);
+      padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-top: 12px;
+    }
+
+    .content { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+
+    .children { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
+    .child {
+      background: #fff; border: 2px solid transparent; border-radius: 10px; padding: 16px 22px;
+      cursor: pointer; text-align: left; font-family: inherit; min-width: 220px;
+      box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .child:hover { border-color: #e6d28a; }
+    .child.active { border-color: var(--gold); background: #fffbea; }
+    .child .name { font-weight: 700; color: var(--navy); font-size: 16px; }
+    .child .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    .panel {
+      background: #fff; border-radius: 10px; padding: 26px; margin-bottom: 26px;
+      box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .panel h2 { color: var(--navy); font-size: 18px; margin-bottom: 16px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .panel-head h2 { margin: 0; }
+
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--navy); }
+    input, select, textarea {
+      padding: 10px 12px; border: 1px solid #d1d9e6; border-radius: 6px;
+      font-size: 14px; font-family: inherit; background: #fff;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2); }
+    textarea { min-height: 130px; resize: vertical; }
+    .complaint-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .complaint-form .full-width { grid-column: 1 / -1; }
+    .complaint-form .btn { justify-self: start; padding: 11px 22px; border: 0; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    .complaint-hint { color: var(--muted); font-size: 13px; margin: -6px 0 16px; }
+    .complaint-feedback { display: none; padding: 10px 12px; border-radius: 6px; margin: 0 0 14px; font-size: 14px; }
+    .complaint-feedback.ok { display: block; background: #e8f6ee; color: #1d6b3e; }
+    .complaint-feedback.err { display: block; background: #fdecea; color: #a12a1f; }
+    .complaint-list { display: grid; gap: 12px; }
+    .complaint-card { border: 1px solid #e2e8f0; border-left: 4px solid var(--gold); border-radius: 8px; padding: 14px 16px; }
+    .complaint-card.resolved { border-left-color: var(--present); }
+    .complaint-card-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .complaint-card h3 { color: var(--navy); font-size: 15px; }
+    .complaint-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .complaint-message { white-space: pre-wrap; margin-top: 10px; font-size: 14px; }
+    .complaint-status { font-size: 12px; font-weight: 700; text-transform: capitalize; padding: 4px 10px; border-radius: 20px; background: #fff3d6; color: #8a6200; }
+    .complaint-status.resolved { background: #e8f6ee; color: #1d6b3e; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px; }
+    .stat {
+      background: var(--bg); border-radius: 10px; padding: 18px; text-align: center;
+      border-top: 4px solid #d1d9e6;
+    }
+    .stat .num { font-size: 30px; font-weight: 700; color: var(--navy); }
+    .stat .label { color: var(--muted); font-size: 13px; }
+    .stat.present { border-top-color: var(--present); }
+    .stat.absent { border-top-color: var(--absent); }
+    .stat.late { border-top-color: var(--late); }
+    .stat.leave { border-top-color: var(--leave); }
+    .stat.pct { border-top-color: var(--gold); background: #fffbea; }
+    .pct-good { color: #1d6b3e !important; }
+    .pct-low { color: #a12a1f !important; }
+
+    .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 560px; }
+    .cal-head { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 0; }
+    .cal-cell {
+      aspect-ratio: 1 / 1; border-radius: 8px; background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: var(--muted);
+    }
+    .cal-cell.blank { background: none; }
+    .cal-cell.present { background: var(--present); color: #fff; font-weight: 700; }
+    .cal-cell.absent { background: var(--absent); color: #fff; font-weight: 700; }
+    .cal-cell.late { background: var(--late); color: #fff; font-weight: 700; }
+    .cal-cell.leave { background: var(--leave); color: #fff; font-weight: 700; }
+
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; color: var(--muted); }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+    .week { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+    .day-col { background: var(--bg); border-radius: 10px; padding: 12px; min-height: 100px; }
+    .day-head {
+      background: var(--navy); color: #fff; text-align: center; font-weight: 600;
+      font-size: 14px; padding: 8px; border-radius: 6px; margin-bottom: 10px;
+    }
+    .period {
+      background: #fff; border-left: 4px solid var(--gold); border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(15, 42, 74, 0.08);
+    }
+    .period .time { font-size: 12px; font-weight: 700; color: var(--navy-light); }
+    .period .subject { font-weight: 700; color: var(--navy); margin: 2px 0; }
+    .period .teacher { font-size: 13px; color: var(--muted); }
+    .no-period { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0; }
+
+    .empty { color: var(--muted); padding: 10px 0; }
+    .empty-state { text-align: center; padding: 50px 20px; }
+    .empty-state h2 { color: var(--navy); margin-bottom: 8px; }
+
+        .due-box { background: #fffbea; border: 1px solid #e6d28a; border-radius: 8px; padding: 8px 16px; font-size: 14px; }
+    .due-box b { color: var(--navy); font-size: 16px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; background: var(--navy); color: #fff; padding: 12px 14px; font-weight: 600; white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid #e8edf3; }
+    .table-empty { text-align: center; color: var(--muted); padding: 22px; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .st-paid { background: #e8f6ee; color: #1d6b3e; }
+    .st-partial { background: #fff3d6; color: #8a6200; }
+    .st-unpaid { background: #eef2f8; color: var(--navy); }
+    .st-overdue { background: #fdecea; color: #a12a1f; }
+    .print-link { color: var(--navy); font-weight: 600; text-decoration: none; }
+    .print-link:hover { color: var(--gold); }
+    .hw-group { font-size: 13px; font-weight: 700; color: var(--navy); margin: 20px 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .hw-group:first-child { margin-top: 0; }
+    .hw { background: var(--bg); border-left: 4px solid var(--gold); border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; }
+    .hw.past { opacity: 0.65; border-left-color: #b8c2d0; }
+    .hw.today { border-left-color: #d64545; background: #fff5f4; }
+    .hw .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .hw .subj { background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 12px; border-radius: 12px; }
+    .hw .due { font-size: 13px; font-weight: 700; color: var(--navy); }
+    .hw.today .due { color: #a12a1f; }
+    .hw h3 { color: var(--navy); font-size: 16px; margin: 10px 0 4px; }
+    .hw .body { white-space: pre-wrap; font-size: 14px; }
+    .hw .meta { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    @media (max-width: 800px) {
+      .navbar { padding: 14px 18px; }
+      .welcome { padding: 28px 20px; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 24 24 5 14 24 4Z" fill="none" stroke="var(--logo-icon-outline)" stroke-width="3.2" stroke-linejoin="round"/><path d="M5 15 24 25 24 44 5 34Z" fill="var(--logo-icon-left)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25 43 15 43 34 24 44Z" fill="var(--logo-icon-right)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25V44M9 22.5V32.8M9 22.5 18.5 27.5M9 27.7 18.5 32.7M9 32.8 18.5 37.8M28.5 34V28L32.5 30.8 38.5 23.8V31" fill="none" stroke="var(--logo-icon-detail)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="logo-word">EduManage</span></div>
+    <div class="nav-right">
+      <span id="userName"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+    </div>
+  </nav>
+
+  <div class="layout role-layout">
+    <aside class="sidebar app-sidebar role-sidebar" id="roleSidebar" data-role="parent" aria-label="Parent menu"></aside>
+    <script src="/role-sidebar.js"></script>
+    <main class="role-main">
+      <header class="welcome">
+        <p class="welcome-eyebrow">Your family portal</p>
+        <h1 id="welcomeText">Welcome back</h1>
+        <p id="schoolName"></p>
+        <span class="role-badge">Parent Portal</span>
+      </header>
+
+      <div class="content">
+
+    <div id="noChildren" class="panel empty-state" style="display:none;">
+      <h2>No students linked yet</h2>
+      <p class="empty">Please ask the school administrator to link your child to your account.</p>
+    </div>
+
+    <div id="childArea" style="display:none;">
+
+      <div class="children" id="children"></div>
+
+      <div class="panel" id="parentAttendance">
+        <div class="panel-head">
+          <h2 id="attTitle">Attendance</h2>
+          <div>
+            <label>Month</label>
+            <input type="month" id="monthInput">
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat present"><div class="num" id="sPresent">0</div><div class="label">Present</div></div>
+          <div class="stat absent"><div class="num" id="sAbsent">0</div><div class="label">Absent</div></div>
+          <div class="stat late"><div class="num" id="sLate">0</div><div class="label">Late</div></div>
+          <div class="stat leave"><div class="num" id="sLeave">0</div><div class="label">Leave</div></div>
+          <div class="stat pct"><div class="num" id="sPct">-</div><div class="label">Attendance</div></div>
+        </div>
+
+        <div style="margin-top:26px;">
+          <div class="calendar" id="calendar"></div>
+          <div class="legend">
+            <span><i style="background:var(--present)"></i>Present</span>
+            <span><i style="background:var(--absent)"></i>Absent</span>
+            <span><i style="background:var(--late)"></i>Late</span>
+            <span><i style="background:var(--leave)"></i>Leave</span>
+            <span><i style="background:#e8edf3"></i>Not marked</span>
+          </div>
+        </div>
+      </div>
+
+            <div class="panel" id="parentFees">
+        <div class="panel-head">
+          <h2 id="feeTitle">Fee Status</h2>
+          <div class="due-box">Outstanding: <b id="feeDue">Rs. 0</b></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Month</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due Date</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="feeBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+            <div class="panel" id="parentResults">
+        <h2 id="resTitle">Exam Results</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Exam</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Position</th><th>Result</th><th></th></tr>
+            </thead>
+            <tbody id="resBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel" id="parentHomework">
+        <h2 id="hwTitle">Homework Diary</h2>
+        <div id="hwList"></div>
+      </div>
+
+      <div class="panel" id="parentTimetable">
+        <h2 id="ttTitle">Weekly Timetable</h2>
+        <div id="week" class="week"></div>
+      </div>
+      </div>
+
+      <section class="panel" id="parentComplaints">
+        <h2>Send a Complaint</h2>
+        <p class="complaint-hint">Choose a role, then select the person in your school who should receive your message.</p>
+        <div id="complaintFeedback" class="complaint-feedback" role="status"></div>
+        <form id="complaintForm" class="complaint-form">
+          <div>
+            <label for="complaintRole">Recipient role *</label>
+            <select id="complaintRole" required></select>
+          </div>
+          <div>
+            <label for="complaintRecipient">Send to *</label>
+            <select id="complaintRecipient" name="recipient_id" required></select>
+          </div>
+          <div>
+            <label for="complaintStudent">Related child</label>
+            <select id="complaintStudent" name="student_id"></select>
+          </div>
+          <div>
+            <label for="complaintTitle">Subject *</label>
+            <input id="complaintTitle" name="title" maxlength="120" required>
+          </div>
+          <div class="full-width">
+            <label for="complaintMessage">Complaint *</label>
+            <textarea id="complaintMessage" name="message" maxlength="3000" required></textarea>
+          </div>
+          <button class="btn" type="submit">Send Complaint</button>
+        </form>
+
+        <div class="panel-head" style="margin-top:28px;">
+          <h2>Your Complaints</h2>
+        </div>
+        <div id="complaintList" class="complaint-list">
+          <p class="empty">Loading your complaints...</p>
+        </div>
+      </section>
+    </div>
+    </main>
+  </div>
+
+  <script>
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    let children = [];
+    let currentChild = null;
+
+    // ---------- Helpers ----------
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function classLabel(c) {
+      return c.class_name + (c.section ? ' - ' + c.section : '');
+    }
+
+    async function request(url, options) {
+      const res = await fetch(url, options);
+      if (res.status === 401) { window.location.href = '/login.html'; return { success: false }; }
+      if (res.status === 403) { window.location.href = '/dashboard.html'; return { success: false }; }
+      return res.json();
+    }
+
+    function showComplaintFeedback(text, success) {
+      const feedback = document.getElementById('complaintFeedback');
+      feedback.textContent = text;
+      feedback.className = 'complaint-feedback ' + (success ? 'ok' : 'err');
+    }
+
+    function fillComplaintRecipients() {
+      const role = document.getElementById('complaintRole').value;
+      const matching = complaintRecipients.filter(function (recipient) {
+        return recipient.role === role;
+      });
+      document.getElementById('complaintRecipient').innerHTML =
+        '<option value="">Select a person</option>' + matching.map(function (recipient) {
+          return '<option value="' + recipient.id + '">' + esc(recipient.full_name) + '</option>';
+        }).join('');
+    }
+
+    let complaintRecipients = [];
+
+    async function loadParentComplaints() {
+      let options;
+      try {
+        options = await request('/api/complaints/options');
+      } catch (err) {
+        console.error('Could not load complaint recipients:', err);
+        showComplaintFeedback('Could not connect to the school. Please try again.', false);
+        return;
+      }
+      if (!options.success) {
+        showComplaintFeedback(options.message || 'Could not load complaint recipients.', false);
+        return;
+      }
+
+      complaintRecipients = options.recipients;
+      const roleSelect = document.getElementById('complaintRole');
+      const roles = Array.from(new Set(complaintRecipients.map(function (recipient) {
+        return recipient.role;
+      })));
+      roleSelect.innerHTML = '<option value="">Select a role</option>' + roles.map(function (role) {
+        return '<option value="' + esc(role) + '">' + esc(role.charAt(0).toUpperCase() + role.slice(1)) + '</option>';
+      }).join('');
+      roleSelect.addEventListener('change', fillComplaintRecipients);
+      fillComplaintRecipients();
+
+      const childSelect = document.getElementById('complaintStudent');
+      childSelect.innerHTML = '<option value="">General complaint</option>' + options.children.map(function (child) {
+        return '<option value="' + child.id + '">' + esc(child.full_name) + '</option>';
+      }).join('');
+      if (roles.length === 0) {
+        showComplaintFeedback('There are no school staff accounts available to receive complaints.', false);
+        document.querySelector('#complaintForm button[type="submit"]').disabled = true;
+      }
+
+      await loadSentComplaints();
+    }
+
+    async function loadSentComplaints() {
+      const data = await request('/api/complaints/mine');
+      const list = document.getElementById('complaintList');
+      if (!data.success) {
+        list.innerHTML = '<p class="empty">Could not load your complaints.</p>';
+        return;
+      }
+      if (data.complaints.length === 0) {
+        list.innerHTML = '<p class="empty">You have not sent any complaints yet.</p>';
+        return;
+      }
+      list.innerHTML = data.complaints.map(function (complaint) {
+        const recipient = complaint.recipient_name || 'Recipient no longer active';
+        const relatedChild = complaint.student_name ? ' &middot; Child: ' + esc(complaint.student_name) : '';
+        return '<article class="complaint-card ' + esc(complaint.status) + '">' +
+          '<div class="complaint-card-head"><div><h3>' + esc(complaint.title) + '</h3>' +
+          '<div class="complaint-meta">To ' + esc(complaint.recipient_role) + ' &middot; ' + esc(recipient) +
+          relatedChild + ' &middot; ' + esc(complaint.created_at) + '</div></div>' +
+          '<span class="complaint-status ' + esc(complaint.status) + '">' + esc(complaint.status) + '</span></div>' +
+          '<p class="complaint-message">' + esc(complaint.message) + '</p></article>';
+      }).join('');
+    }
+
+    document.getElementById('complaintForm').addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(event.target).entries());
+      const response = await request('/api/complaints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      showComplaintFeedback(response.message || 'Could not send your complaint.', response.success);
+      if (response.success) {
+        event.target.reset();
+        fillComplaintRecipients();
+        await loadSentComplaints();
+      }
+    });
+
+    // ---------- Children ----------
+    function renderChildren() {
+      document.getElementById('children').innerHTML = children.map(function (c) {
+        return '<button class="child' + (c.id === currentChild.id ? ' active' : '') + '" data-id="' + c.id + '">' +
+          '<div class="name">' + esc(c.full_name) + '</div>' +
+          '<div class="meta">' + esc(classLabel(c)) + ' &middot; Roll ' + esc(c.roll_no) + '</div></button>';
+      }).join('');
+    }
+
+    document.getElementById('children').addEventListener('click', function (e) {
+      const btn = e.target.closest('.child');
+      if (!btn) return;
+      currentChild = children.find(function (c) { return String(c.id) === btn.dataset.id; });
+      renderChildren();
+      loadChildData();
+    });
+
+    // ---------- Attendance ----------
+    function drawCalendar(month, records) {
+      const parts = month.split('-').map(Number);
+      const year = parts[0];
+      const mon = parts[1];
+      const daysInMonth = new Date(year, mon, 0).getDate();
+      const offset = (new Date(year, mon - 1, 1).getDay() + 6) % 7; // Monday first
+
+      const statusByDay = {};
+      records.forEach(function (r) { statusByDay[Number(r.date.slice(8, 10))] = r.status; });
+
+      let html = WEEKDAYS.map(function (d) { return '<div class="cal-head">' + d + '</div>'; }).join('');
+      for (let i = 0; i < offset; i++) html += '<div class="cal-cell blank"></div>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        html += '<div class="cal-cell ' + (statusByDay[day] || '') + '">' + day + '</div>';
+      }
+      document.getElementById('calendar').innerHTML = html;
+    }
+
+    async function loadAttendance() {
+      const month = document.getElementById('monthInput').value;
+      if (!month || !currentChild) return;
+
+      const d = await request('/api/parent/attendance?student_id=' + currentChild.id + '&month=' + month);
+      if (!d.success) return;
+
+      document.getElementById('attTitle').textContent = 'Attendance: ' + currentChild.full_name;
+      document.getElementById('sPresent').textContent = d.summary.present;
+      document.getElementById('sAbsent').textContent = d.summary.absent;
+      document.getElementById('sLate').textContent = d.summary.late;
+      document.getElementById('sLeave').textContent = d.summary.leave;
+
+      const pct = document.getElementById('sPct');
+      if (d.summary.percentage === null) {
+        pct.textContent = '-';
+        pct.className = 'num';
+      } else {
+        pct.textContent = d.summary.percentage + '%';
+        pct.className = 'num ' + (d.summary.percentage >= 75 ? 'pct-good' : 'pct-low');
+      }
+
+      drawCalendar(d.month, d.records);
+    }
+
+    document.getElementById('monthInput').addEventListener('change', loadAttendance);
+
+    // ---------- Timetable ----------
+    async function loadTimetable() {
+      const d = await request('/api/parent/timetable?student_id=' + currentChild.id);
+      if (!d.success) return;
+
+      document.getElementById('ttTitle').textContent = 'Weekly Timetable: ' + classLabel(currentChild);
+
+      document.getElementById('week').innerHTML = DAYS.map(function (day) {
+        const periods = d.entries.filter(function (e) { return e.day === day; });
+        const cards = periods.length === 0
+          ? '<div class="no-period">No periods</div>'
+          : periods.map(function (p) {
+              return '<div class="period">' +
+                '<div class="time">' + esc(p.start_time) + ' - ' + esc(p.end_time) + '</div>' +
+                '<div class="subject">' + esc(p.subject_name) + '</div>' +
+                '<div class="teacher">' + esc(p.teacher_name) + '</div>' +
+              '</div>';
+            }).join('');
+        return '<div class="day-col"><div class="day-head">' + day + '</div>' + cards + '</div>';
+      }).join('');
+    }
+
+       // ---------- Fees ----------
+    function money(n) {
+      return 'Rs. ' + Number(n).toLocaleString('en-US');
+    }
+
+    function monthLabel(m) {
+      const p = m.split('-').map(Number);
+      return new Date(p[0], p[1] - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    function feeBadge(v) {
+      let css = 'unpaid';
+      let label = 'Unpaid';
+      if (v.status === 'paid') { css = 'paid'; label = 'Paid'; }
+      else if (v.overdue) { css = 'overdue'; label = 'Overdue'; }
+      else if (v.status === 'partial') { css = 'partial'; label = 'Partial'; }
+      return '<span class="badge st-' + css + '">' + label + '</span>';
+    }
+
+    async function loadFees() {
+      const d = await request('/api/parent/fees?student_id=' + currentChild.id);
+      if (!d.success) return;
+
+      document.getElementById('feeTitle').textContent = 'Fee Status: ' + currentChild.full_name;
+      document.getElementById('feeDue').textContent = money(d.outstanding);
+
+      const body = document.getElementById('feeBody');
+      if (d.vouchers.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="table-empty">No fee vouchers have been issued yet.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = d.vouchers.map(function (v) {
+        return '<tr><td>' + esc(monthLabel(v.month)) + '</td><td>' + money(v.amount) + '</td><td>' + money(v.paid) +
+          '</td><td>' + money(v.balance) + '</td><td>' + esc(v.due_date) + '</td><td>' + feeBadge(v) +
+          '</td><td><a class="print-link" href="/voucher.html?id=' + v.id + '" target="_blank">View / Print</a></td></tr>';
+      }).join('');
+    }
+
+       // ---------- Results ----------
+    async function loadResults() {
+      const d = await request('/api/parent/results?student_id=' + currentChild.id);
+      if (!d.success) return;
+
+      document.getElementById('resTitle').textContent = 'Exam Results: ' + currentChild.full_name;
+
+      const body = document.getElementById('resBody');
+      if (d.results.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="table-empty">No results have been published yet.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = d.results.map(function (r) {
+        const incomplete = r.complete ? '' : ' <span style="color:var(--muted)">(incomplete)</span>';
+        const result = r.result === 'Pass'
+          ? '<span class="badge st-paid">Pass</span>'
+          : '<span class="badge st-overdue">Fail</span>';
+        return '<tr><td>' + esc(r.exam_name) + incomplete + '</td><td>' + r.obtained + ' / ' + r.total +
+          '</td><td>' + r.percentage + '%</td><td><b>' + esc(r.grade) + '</b></td><td>' + r.position + ' / ' + r.class_size +
+          '</td><td>' + result + '</td><td><a class="print-link" href="/reportcard.html?exam_id=' + r.exam_id +
+          '&student_id=' + currentChild.id + '" target="_blank">Report Card</a></td></tr>';
+      }).join('');
+    }
+
+        // ---------- Homework ----------
+    function niceDate(value) {
+      return new Date(value + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function dueText(days) {
+      if (days < 0) return 'Past';
+      if (days === 0) return 'Due today';
+      if (days === 1) return 'Due tomorrow';
+      return 'Due in ' + days + ' days';
+    }
+
+    function hwCard(h) {
+      const css = h.days_left < 0 ? ' past' : (h.days_left === 0 ? ' today' : '');
+      return '<div class="hw' + css + '">' +
+        '<div class="top"><span class="subj">' + esc(h.subject_name) + '</span>' +
+          '<span class="due">' + esc(dueText(h.days_left)) + ' &middot; ' + esc(niceDate(h.due_date)) + '</span></div>' +
+        '<h3>' + esc(h.title) + '</h3>' +
+        (h.details ? '<div class="body">' + esc(h.details) + '</div>' : '') +
+        '<div class="meta">Given by ' + esc(h.teacher_name || 'Teacher') + ' on ' + esc(niceDate(h.assigned_on)) + '</div>' +
+      '</div>';
+    }
+
+    async function loadHomework() {
+      const d = await request('/api/parent/homework?student_id=' + currentChild.id);
+      if (!d.success) return;
+
+      document.getElementById('hwTitle').textContent = 'Homework Diary: ' + currentChild.full_name;
+
+      const list = document.getElementById('hwList');
+      if (d.homework.length === 0) {
+        list.innerHTML = '<div class="empty">No homework has been given yet.</div>';
+        return;
+      }
+
+      const upcoming = d.homework.filter(function (h) { return h.days_left >= 0; });
+      const earlier = d.homework.filter(function (h) { return h.days_left < 0; }).reverse();
+
+      let html = '';
+      if (upcoming.length > 0) html += '<div class="hw-group">Due soon</div>' + upcoming.map(hwCard).join('');
+      if (earlier.length > 0) html += '<div class="hw-group">Earlier</div>' + earlier.map(hwCard).join('');
+      list.innerHTML = html;
+    }
+
+    function loadChildData() {
+      loadAttendance();
+      loadHomework();
+      loadFees();
+      loadResults();
+      loadTimetable();
+    }
+    // ---------- Logout ----------
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    // ---------- Start ----------
+    async function init() {
+      const res = await fetch('/api/me');
+      if (!res.ok) { window.location.href = '/login.html'; return; }
+      const me = await res.json();
+      if (me.user.role !== 'parent') { window.location.href = '/dashboard.html'; return; }
+
+      document.getElementById('userName').textContent = me.user.full_name;
+      document.getElementById('welcomeText').textContent = 'Welcome back, ' + me.user.full_name;
+      document.getElementById('schoolName').textContent =
+        'Follow attendance, results, fees, and school updates for your child.';
+      loadParentComplaints();
+
+      const now = new Date();
+      document.getElementById('monthInput').value =
+        now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+      const d = await request('/api/parent/children');
+      if (!d.success) return;
+      children = d.children;
+
+      if (children.length === 0) {
+        document.getElementById('noChildren').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('childArea').style.display = 'block';
+      currentChild = children[0];
+      renderChildren();
+      loadChildData();
+      const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+      if (target) target.scrollIntoView();
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+</body>
+</html>

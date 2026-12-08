@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduManage | School Management System</title>
+  <meta name="theme-color" content="#1B365D">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="EduManage">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/pwa-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/pwa-icon.svg">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/landing.css?v=4">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body class="landing-page">
+
+  <!-- Navbar -->
+  <nav class="navbar landing-nav">
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 24 24 5 14 24 4Z" fill="none" stroke="var(--logo-icon-outline)" stroke-width="3.2" stroke-linejoin="round"/><path d="M5 15 24 25 24 44 5 34Z" fill="var(--logo-icon-left)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25 43 15 43 34 24 44Z" fill="var(--logo-icon-right)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25V44M9 22.5V32.8M9 22.5 18.5 27.5M9 27.7 18.5 32.7M9 32.8 18.5 37.8M28.5 34V28L32.5 30.8 38.5 23.8V31" fill="none" stroke="var(--logo-icon-detail)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="logo-word">EduManage</span></div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#roles">User Roles</a>
+      <a href="#contact">Contact</a>
+      <a href="/login.html" class="btn btn-gold nav-login">Login</a>
+    </div>
+  </nav>
+
+  <main>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> A calmer way to run your school</div>
+        <h1>Everything school needs.<br><span>All in one place.</span></h1>
+        <p>Bring your team, students, and families together with one simple school management platform.</p>
+        <div class="hero-actions">
+          <a href="/register.html" class="btn btn-gold">Activate your school <span aria-hidden="true">→</span></a>
+          <a href="#features" class="hero-text-link">Explore the platform <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-assurance"><span aria-hidden="true">✓</span> Easy to set up <span class="assurance-divider"></span> Made for your whole school</div>
+        <button type="button" class="hero-install" id="download-app-button">↧ &nbsp; Install the app</button>
+      </div>
+      <div class="hero-visual" aria-label="Preview of the EduManage school dashboard">
+        <div class="dashboard-window">
+          <div class="dashboard-topbar"><div class="window-dots"><i></i><i></i><i></i></div><span>School overview</span><div class="avatar-stack"><b>A</b><b>M</b><b>+</b></div></div>
+          <div class="dashboard-content">
+            <div class="dashboard-heading"><div><small>MONDAY, OCTOBER 21</small><h2>Good morning, Alex <span>✦</span></h2></div><div class="dashboard-avatar">A</div></div>
+            <div class="dashboard-stats">
+              <div class="mini-stat"><span>Students</span><strong>1,248</strong><small class="stat-up">↑ 4.8% <em>this term</em></small></div>
+              <div class="mini-stat"><span>Attendance</span><strong>94.6%</strong><div class="attendance-track"><i></i></div></div>
+              <div class="mini-stat"><span>Today's classes</span><strong>28</strong><small class="stat-note"><i></i> All on schedule</small></div>
+            </div>
+            <div class="dashboard-lower">
+              <div class="chart-card"><div class="chart-title"><strong>School activity</strong><span>This week⌄</span></div><div class="chart-area"><div class="chart-y-labels"><span>100</span><span>75</span><span>50</span><span>25</span></div><div class="chart-bars"><i style="--bar:48%"></i><i style="--bar:68%"></i><i style="--bar:56%"></i><i style="--bar:82%"></i><i style="--bar:64%"></i><i style="--bar:94%"></i><i style="--bar:74%"></i></div></div><div class="chart-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div>
+              <div class="notice-card"><div class="notice-heading"><strong>Coming up</strong><span>•••</span></div><div class="notice-row"><i class="notice-icon purple">✎</i><div><b>Mid-term exams</b><small>All grades · 9:00 AM</small></div></div><div class="notice-row"><i class="notice-icon green">✓</i><div><b>Staff meeting</b><small>Conference room · 2:30 PM</small></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="floating-note"><span>✓</span><div><b>Attendance updated</b><small>Your school is right on track</small></div></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="trust-strip" aria-label="EduManage benefits">
+    <div><strong>One connected school</strong><span>Less admin, more time for learning</span></div>
+    <div><b>01</b><span>Simple for every role</span></div>
+    <div><b>02</b><span>Your school, in sync</span></div>
+    <div><b>03</b><span>Ready when you are</span></div>
+  </section>
+
+  <section id="features" class="features-section">
+    <div class="section-title">
+      <span class="section-kicker">LESS ADMIN. MORE IMPACT.</span>
+      <h2>Your school day, <span>in sync.</span></h2>
+      <p>All the essential tools, thoughtfully brought together.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="icon icon-blue">🏫</div>
+        <h3>School Profile</h3>
+        <p>Set up your school with its name, facilities, management details and logo.</p>
+      </div>
+      <div class="card">
+        <div class="icon icon-violet">🗓️</div>
+        <h3>Timetable Management</h3>
+        <p>Create class timetables with automatic clash detection for teachers.</p>
+      </div>
+      <div class="card">
+        <div class="icon icon-amber">🔔</div>
+        <h3>Smart Notifications</h3>
+        <p>Teachers receive an alert before every scheduled class.</p>
+      </div>
+      <div class="card">
+        <div class="icon icon-green">✅</div>
+        <h3>Attendance Tracking</h3>
+        <p>Mark daily attendance and generate monthly percentage reports.</p>
+      </div>
+      <div class="card">
+        <div class="icon icon-rose">💰</div>
+        <h3>Fee Management</h3>
+        <p>Manage fee structures, vouchers, payments and defaulter lists.</p>
+      </div>
+      <div class="card">
+        <div class="icon icon-sky">📊</div>
+        <h3>Results and Reports</h3>
+        <p>Record marks and let parents view report cards online.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="roles" class="alt">
+    <div class="section-title">
+      <span class="section-kicker">BUILT FOR YOUR COMMUNITY</span>
+      <h2>A better day for <span>everyone.</span></h2>
+      <p>Every member of your school community has a space of their own.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="icon">🛠️</div>
+        <h3>Administrator</h3>
+        <p>Manage users, classes, subjects, timetables and school settings.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🎓</div>
+        <h3>Principal</h3>
+        <p>Monitor reports, staff attendance and publish school notices.</p>
+      </div>
+      <div class="card">
+        <div class="icon">👩‍🏫</div>
+        <h3>Teacher</h3>
+        <p>View timetable, take attendance, enter marks and assign homework.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🧾</div>
+        <h3>Accountant</h3>
+        <p>Handle fee collection, vouchers and financial records.</p>
+      </div>
+      <div class="card">
+        <div class="icon">👨‍👩‍👧</div>
+        <h3>Parent</h3>
+        <p>Track your child's attendance, results, fees and school notices.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" id="contact">
+    <div class="cta-content">
+      <span class="section-kicker">YOUR SCHOOL, SIMPLIFIED</span>
+      <h2>Make room for what<br>matters most.</h2>
+      <p>Get your school connected and start making every day run a little smoother.</p>
+      <a href="/register.html" class="btn btn-gold">Bring your school together <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  </main>
+
+  <footer>
+    <span>&copy; 2026 EduManage. All rights reserved.</span>
+    <a href="/login.html">Already have an account? <strong>Log in</strong></a>
+  </footer>
+
+</body>
+</html>

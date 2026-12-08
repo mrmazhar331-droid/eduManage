@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Owner Setup | EduManage</title>
+  <style>
+    :root { --navy:#0f2a4a; --gold:#c9a227; --bg:#f4f6f9; --text:#263244; --muted:#6b7280; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(135deg,var(--navy),#1c3f6e); color:var(--text); }
+    main { width:100%; max-width:480px; background:#fff; border-radius:14px; padding:32px; box-shadow:0 12px 36px rgba(0,0,0,.2); }
+    .brand { color:var(--navy); font-size:20px; font-weight:700; margin-bottom:22px; }.brand span { color:var(--gold); }
+    h1 { margin:0 0 8px; color:var(--navy); font-size:26px; }
+    p { margin:0 0 22px; color:var(--muted); line-height:1.55; }
+    label { display:block; margin:15px 0 6px; color:var(--navy); font-weight:700; font-size:14px; }
+    input { width:100%; padding:12px; border:1px solid #d5dde8; border-radius:6px; font:inherit; }
+    input:focus { outline:2px solid rgba(201,162,39,.45); border-color:var(--gold); }
+    button { width:100%; margin-top:22px; padding:13px; border:0; border-radius:6px; background:var(--gold); color:var(--navy); font-size:15px; font-weight:700; cursor:pointer; }
+    .message { display:none; padding:12px; margin:0 0 14px; border-radius:6px; line-height:1.5; }
+    .message.show { display:block; }.message.error { background:#fde8e5; color:#a12a1f; }.message.success { background:#dff3e6; color:#19733a; }
+    .help { margin-top:16px; font-size:13px; }
+    a { color:var(--navy); font-weight:700; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">EduManage <span>Owner Setup</span></div>
+    <h1>Create the Owner account</h1>
+    <p>This one-time setup creates the platform Owner. Choose a unique password with at least 12 characters. The password is stored as a secure hash.</p>
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+    <form id="setupForm">
+      <label for="setupKey">One-time setup key</label>
+      <input id="setupKey" name="setup_key" type="password" autocomplete="off" required>
+      <label for="email">Owner email</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="password">Owner password</label>
+      <input id="password" name="password" type="password" minlength="12" maxlength="100" autocomplete="new-password" required>
+      <label for="confirmPassword">Confirm password</label>
+      <input id="confirmPassword" name="confirm_password" type="password" minlength="12" maxlength="100" autocomplete="new-password" required>
+      <button type="submit">Create Owner account</button>
+    </form>
+    <p class="help">Already set up? <a href="/platform-admin.html">Go to Owner sign in</a></p>
+  </main>
+  <script>
+    const form = document.getElementById('setupForm');
+    const message = document.getElementById('message');
+
+    fetch('/api/platform/setup-status')
+      .then((response) => response.json())
+      .then((data) => {
+        if (!data.setupRequired) {
+          form.hidden = true;
+          message.className = 'message show success';
+          message.textContent = 'Owner setup is already complete. Sign in from the Owner page.';
+        }
+      })
+      .catch(() => {
+        message.className = 'message show error';
+        message.textContent = 'Could not check Owner setup. Please try again.';
+      });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      if (data.password !== data.confirm_password) {
+        message.className = 'message show error';
+        message.textContent = 'The passwords do not match.';
+        return;
+      }
+      const button = form.querySelector('button');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/platform/setup', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(data)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not create the Owner account.');
+        message.className = 'message show success';
+        message.textContent = 'Owner account created. Continue to Owner sign in.';
+        form.reset();
+        form.hidden = true;
+      } catch (error) {
+        message.className = 'message show error';
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

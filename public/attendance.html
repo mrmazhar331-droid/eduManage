@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --navy-light: #1c3f6e;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); }
+
+    .navbar {
+      background: var(--navy);
+      padding: 14px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo { color: #fff; font-size: 22px; font-weight: 700; }
+    .logo span { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 18px; color: #dbe4f0; font-size: 15px; }
+    .nav-link { color: #dbe4f0; text-decoration: none; }
+    .nav-link:hover { color: var(--gold); }
+    .btn-logout {
+      background: var(--gold); color: var(--navy); border: none;
+      padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    .btn-logout:hover { background: #dcb534; }
+
+    .welcome {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff; padding: 32px 40px;
+    }
+    .welcome h1 { font-size: 28px; margin-bottom: 6px; }
+    .welcome p { color: #cbd5e1; }
+
+    .content { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+
+    .panel {
+      background: #fff; border-radius: 10px; padding: 26px; margin-bottom: 26px;
+      box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .panel h2 { color: var(--navy); font-size: 18px; margin-bottom: 16px; }
+    .hint { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--navy); }
+    input, select {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d9e6; border-radius: 6px;
+      font-size: 14px; font-family: inherit; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2); }
+
+    .btn {
+      background: var(--gold); color: var(--navy); border: none; padding: 11px 22px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    .btn:hover { background: #dcb534; }
+    .btn-light { background: #eef2f8; color: var(--navy); }
+    .btn-light:hover { background: #e0e7f1; }
+    .btn-save { margin-top: 20px; padding: 13px 34px; font-size: 15px; }
+
+    .sheet-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .counts { font-size: 14px; color: var(--muted); }
+    .counts b { color: var(--navy); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; background: var(--navy); color: #fff; padding: 12px 14px; font-weight: 600; }
+    td { padding: 10px 14px; border-bottom: 1px solid #e8edf3; }
+    .empty { text-align: center; color: var(--muted); padding: 22px; }
+
+    .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .opt input { display: none; }
+    .opt span {
+      display: inline-block; padding: 6px 14px; border-radius: 20px; border: 1px solid #d1d9e6;
+      font-size: 13px; cursor: pointer; background: #fff; color: var(--muted);
+    }
+    .opt.present input:checked + span { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
+    .opt.absent input:checked + span { background: #d64545; border-color: #d64545; color: #fff; }
+    .opt.late input:checked + span { background: #e0a100; border-color: #e0a100; color: #fff; }
+    .opt.leave input:checked + span { background: #3b6fb6; border-color: #3b6fb6; color: #fff; }
+
+    .pct-good { color: #1d6b3e; font-weight: 700; }
+    .pct-low { color: #a12a1f; font-weight: 700; }
+
+    .toast {
+      position: fixed; top: 80px; right: 24px; padding: 14px 20px; border-radius: 8px;
+      font-size: 14px; display: none; z-index: 20; max-width: 380px; box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    .toast.ok { display: block; background: #e8f6ee; color: #1d6b3e; border: 1px solid #b8e0c9; }
+    .toast.err { display: block; background: #fdecea; color: #a12a1f; border: 1px solid #f5c2bd; }
+
+    @media (max-width: 800px) {
+      .navbar { padding: 14px 18px; }
+      .welcome { padding: 26px 20px; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 24 24 5 14 24 4Z" fill="none" stroke="var(--logo-icon-outline)" stroke-width="3.2" stroke-linejoin="round"/><path d="M5 15 24 25 24 44 5 34Z" fill="var(--logo-icon-left)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25 43 15 43 34 24 44Z" fill="var(--logo-icon-right)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25V44M9 22.5V32.8M9 22.5 18.5 27.5M9 27.7 18.5 32.7M9 32.8 18.5 37.8M28.5 34V28L32.5 30.8 38.5 23.8V31" fill="none" stroke="var(--logo-icon-detail)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="logo-word">EduManage</span></div>
+    <div class="nav-right">
+      <a class="nav-link" href="/teacher.html">&larr; Dashboard</a>
+      <span id="userName"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+    </div>
+  </nav>
+
+  <div class="layout role-layout">
+    <aside class="sidebar app-sidebar role-sidebar" id="roleSidebar" data-role="teacher" aria-label="Teacher menu"></aside>
+    <script src="/role-sidebar.js"></script>
+    <main class="role-main">
+      <header class="welcome">
+        <h1>Attendance</h1>
+        <p>Mark daily attendance and view the monthly report of your classes</p>
+      </header>
+
+      <div class="content">
+
+    <div class="panel">
+      <h2>Mark Attendance</h2>
+      <div id="setupNote" class="empty" style="display:none;">
+        No classes are available in your school yet. Ask the administrator to add classes before taking attendance.
+      </div>
+
+      <div class="form-row">
+        <div><label>Class</label><select id="classSelect"></select></div>
+        <div><label>Date</label><input type="date" id="dateInput"></div>
+        <div><button class="btn" id="loadBtn">Load Students</button></div>
+      </div>
+
+      <div id="sheet" style="display:none; margin-top:24px;">
+        <div class="sheet-bar">
+          <div class="counts" id="counts"></div>
+          <button class="btn btn-light" id="allPresent">Mark All Present</button>
+        </div>
+        <p class="hint">Students who are not saved yet are shown as Present. Change any student, then press Save.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:80px;">Roll</th><th>Name</th><th>Status</th></tr></thead>
+            <tbody id="studentsBody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-save" id="saveBtn">Save Attendance</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Monthly Summary</h2>
+      <p class="hint">Uses the class selected above. Present and Late days count as attended.</p>
+      <div class="form-row">
+        <div><label>Month</label><input type="month" id="monthInput"></div>
+        <div><button class="btn" id="summaryBtn">Show Summary</button></div>
+      </div>
+      <div class="table-wrap" style="margin-top:20px;">
+        <table>
+          <thead>
+            <tr><th>Roll</th><th>Name</th><th>Present</th><th>Absent</th><th>Late</th><th>Leave</th><th>Days Marked</th><th>Attendance %</th></tr>
+          </thead>
+          <tbody id="summaryBody">
+            <tr><td colspan="8" class="empty">Choose a month and press Show Summary.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const OPTIONS = [
+      ['present', 'Present'],
+      ['absent', 'Absent'],
+      ['late', 'Late'],
+      ['leave', 'Leave']
+    ];
+
+    // ---------- Helpers ----------
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function todayString() {
+      const now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+
+    async function request(method, url, body) {
+      const options = { method: method, headers: {} };
+      if (body) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, options);
+      if (res.status === 401) { window.location.href = '/login.html'; return { success: false }; }
+      if (res.status === 403) { window.location.href = '/dashboard.html'; return { success: false }; }
+      return res.json();
+    }
+
+    let toastTimer;
+    function showMessage(text, ok) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.className = 'toast ' + (ok ? 'ok' : 'err');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.className = 'toast'; }, 4000);
+    }
+
+    // ---------- Classes ----------
+    async function loadClasses() {
+      const classSelect = document.getElementById('classSelect');
+      const setupNote = document.getElementById('setupNote');
+      classSelect.disabled = true;
+      document.getElementById('loadBtn').disabled = true;
+      document.getElementById('summaryBtn').disabled = true;
+      classSelect.innerHTML = '<option value="">Loading classes...</option>';
+
+      try {
+        const d = await request('GET', '/api/teacher/attendance/classes');
+        if (!d.success) {
+          classSelect.innerHTML = '<option value="">Could not load classes</option>';
+          showMessage(d.message || 'Could not load your classes. Please try again.', false);
+          return;
+        }
+
+        const none = d.classes.length === 0;
+        classSelect.innerHTML = none
+          ? '<option value="">No classes available</option>'
+          : d.classes.map(function (c) {
+              return '<option value="' + c.id + '">' + esc(c.name) + (c.section ? ' - ' + esc(c.section) : '') + '</option>';
+            }).join('');
+
+        setupNote.style.display = none ? 'block' : 'none';
+        document.getElementById('loadBtn').disabled = none;
+        document.getElementById('summaryBtn').disabled = none;
+        document.getElementById('sheet').style.display = 'none';
+        classSelect.disabled = none;
+
+        if (!none) loadSheet();
+      } catch (err) {
+        console.error('Could not load teacher attendance classes:', err);
+        classSelect.innerHTML = '<option value="">Could not load classes</option>';
+        showMessage('Could not load your classes. Check your connection and try again.', false);
+      }
+    }
+
+    // ---------- Attendance sheet ----------
+    function updateCounts() {
+      const totals = { present: 0, absent: 0, late: 0, leave: 0 };
+      document.querySelectorAll('#studentsBody input:checked').forEach(function (r) { totals[r.value] += 1; });
+      document.getElementById('counts').innerHTML =
+        '<b>' + totals.present + '</b> Present &nbsp;|&nbsp; <b>' + totals.absent + '</b> Absent &nbsp;|&nbsp; <b>' +
+        totals.late + '</b> Late &nbsp;|&nbsp; <b>' + totals.leave + '</b> Leave';
+    }
+
+    async function loadSheet() {
+      const classId = document.getElementById('classSelect').value;
+      const date = document.getElementById('dateInput').value;
+      if (!classId || !date) return;
+
+      const d = await request('GET', '/api/teacher/attendance?class_id=' + classId + '&date=' + date);
+      if (!d.success) { showMessage(d.message, false); return; }
+
+      const sheet = document.getElementById('sheet');
+      const body = document.getElementById('studentsBody');
+      sheet.style.display = 'block';
+
+      if (d.students.length === 0) {
+        body.innerHTML = '<tr><td colspan="3" class="empty">No students are enrolled in this class. Ask the administrator to assign students to this class in the Students section.</td></tr>';
+        document.getElementById('counts').textContent = '';
+        document.getElementById('saveBtn').style.display = 'none';
+        return;
+      }
+      document.getElementById('saveBtn').style.display = 'inline-block';
+
+      body.innerHTML = d.students.map(function (s) {
+        const current = s.status || 'present';
+        const radios = OPTIONS.map(function (o) {
+          return '<label class="opt ' + o[0] + '"><input type="radio" name="st' + s.id + '" value="' + o[0] + '"' +
+            (current === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
+        }).join('');
+        return '<tr data-id="' + s.id + '"><td>' + esc(s.roll_no) + '</td><td>' + esc(s.full_name) +
+          '</td><td><div class="opts">' + radios + '</div></td></tr>';
+      }).join('');
+
+      updateCounts();
+    }
+
+    document.getElementById('loadBtn').addEventListener('click', loadSheet);
+    document.getElementById('classSelect').addEventListener('change', loadSheet);
+    document.getElementById('dateInput').addEventListener('change', loadSheet);
+    document.getElementById('studentsBody').addEventListener('change', updateCounts);
+
+    document.getElementById('allPresent').addEventListener('click', function () {
+      document.querySelectorAll('#studentsBody input[value="present"]').forEach(function (r) { r.checked = true; });
+      updateCounts();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', async function () {
+      const records = [];
+      document.querySelectorAll('#studentsBody tr[data-id]').forEach(function (row) {
+        const checked = row.querySelector('input:checked');
+        if (checked) records.push({ student_id: row.dataset.id, status: checked.value });
+      });
+
+      const d = await request('POST', '/api/teacher/attendance', {
+        class_id: document.getElementById('classSelect').value,
+        date: document.getElementById('dateInput').value,
+        records: records
+      });
+      showMessage(d.message, d.success);
+    });
+
+    // ---------- Monthly summary ----------
+    async function loadSummary() {
+      const classId = document.getElementById('classSelect').value;
+      const month = document.getElementById('monthInput').value;
+      if (!classId || !month) return;
+
+      const d = await request('GET', '/api/teacher/attendance/summary?class_id=' + classId + '&month=' + month);
+      if (!d.success) { showMessage(d.message, false); return; }
+
+      const body = document.getElementById('summaryBody');
+      if (d.students.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" class="empty">No students are enrolled in this class.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = d.students.map(function (s) {
+        let pct = '-';
+        if (s.percentage !== null) {
+          pct = '<span class="' + (s.percentage >= 75 ? 'pct-good' : 'pct-low') + '">' + s.percentage + '%</span>';
+        }
+        return '<tr><td>' + esc(s.roll_no) + '</td><td>' + esc(s.full_name) + '</td><td>' + s.present +
+          '</td><td>' + s.absent + '</td><td>' + s.late + '</td><td>' + s.leave + '</td><td>' + s.total +
+          '</td><td>' + pct + '</td></tr>';
+      }).join('');
+    }
+
+    document.getElementById('summaryBtn').addEventListener('click', loadSummary);
+
+    // ---------- Logout ----------
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    // ---------- Start ----------
+    async function init() {
+      const res = await fetch('/api/me');
+      if (!res.ok) { window.location.href = '/login.html'; return; }
+      const me = await res.json();
+      if (me.user.role !== 'teacher') { window.location.href = '/dashboard.html'; return; }
+
+      document.getElementById('userName').textContent = me.user.full_name;
+
+      const today = todayString();
+      const dateInput = document.getElementById('dateInput');
+      dateInput.value = today;
+      dateInput.max = today;
+      document.getElementById('monthInput').value = today.slice(0, 7);
+
+      loadClasses();
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+</body>
+</html>

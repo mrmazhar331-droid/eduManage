@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/account-link.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accountant | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --navy-light: #1c3f6e;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); }
+
+    .navbar {
+      background: var(--navy);
+      padding: 14px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo { color: #fff; font-size: 22px; font-weight: 700; }
+    .logo span { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 18px; color: #dbe4f0; font-size: 15px; }
+    .btn-logout {
+      background: var(--gold); color: var(--navy); border: none;
+      padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    .btn-logout:hover { background: #dcb534; }
+
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+
+    .sidebar { width: 240px; background: #fff; border-right: 1px solid #e2e8f0; padding: 24px 14px; }
+    .school-name { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 0 10px 4px; }
+    .school-title { font-size: 17px; font-weight: 700; color: var(--navy); margin: 0 10px 22px; }
+    .tab-btn {
+      display: block; width: 100%; text-align: left;
+      background: none; border: none; padding: 12px 14px; margin-bottom: 4px;
+      border-radius: 8px; font-size: 15px; color: var(--text); cursor: pointer; font-family: inherit;
+    }
+    .tab-btn:hover { background: var(--bg); }
+    .tab-btn.active { background: var(--navy); color: #fff; font-weight: 600; }
+
+    .main { flex: 1; padding: 34px; max-width: 1200px; }
+    .main h1 { color: var(--navy); font-size: 26px; margin-bottom: 6px; }
+    .main .sub { color: var(--muted); margin-bottom: 26px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+    .stat {
+      background: #fff; border-radius: 10px; padding: 24px;
+      border-top: 4px solid var(--gold); box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .stat .num { font-size: 28px; font-weight: 700; color: var(--navy); }
+    .stat .label { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+    .panel {
+      background: #fff; border-radius: 10px; padding: 26px; margin-bottom: 26px;
+      box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .panel h2 { color: var(--navy); font-size: 18px; margin-bottom: 16px; }
+    .hint { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: end; }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--navy); }
+    input, select {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d9e6; border-radius: 6px;
+      font-size: 14px; font-family: inherit; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2); }
+
+    .btn {
+      background: var(--gold); color: var(--navy); border: none; padding: 11px 22px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit;
+      text-decoration: none; display: inline-block;
+    }
+    .btn:hover { background: #dcb534; }
+    .btn-light { background: #eef2f8; color: var(--navy); }
+    .btn-light:hover { background: #e0e7f1; }
+    .btn-small { padding: 6px 14px; font-size: 13px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; background: var(--navy); color: #fff; padding: 12px 14px; font-weight: 600; white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid #e8edf3; }
+    tr:hover td { background: #fafbfd; }
+    td input { max-width: 160px; padding: 8px 10px; }
+    .empty { text-align: center; color: var(--muted); padding: 24px; }
+    .actions { display: flex; gap: 8px; white-space: nowrap; }
+
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .st-paid { background: #e8f6ee; color: #1d6b3e; }
+    .st-partial { background: #fff3d6; color: #8a6200; }
+    .st-unpaid { background: #eef2f8; color: var(--navy); }
+    .st-overdue { background: #fdecea; color: #a12a1f; }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(15, 42, 74, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 30; padding: 20px;
+    }
+    .modal.show { display: flex; }
+    .modal-box { background: #fff; border-radius: 12px; padding: 28px; width: 100%; max-width: 420px; }
+    .modal-box h2 { color: var(--navy); margin-bottom: 8px; }
+    .modal-box p { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .modal-box .field { margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+    .toast {
+      position: fixed; top: 80px; right: 24px; padding: 14px 20px; border-radius: 8px;
+      font-size: 14px; display: none; z-index: 40; max-width: 400px; box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    .toast.ok { display: block; background: #e8f6ee; color: #1d6b3e; border: 1px solid #b8e0c9; }
+    .toast.err { display: block; background: #fdecea; color: #a12a1f; border: 1px solid #f5c2bd; }
+
+    @media (max-width: 800px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 14px; }
+      .school-name, .school-title { display: none; }
+      .tab-btn { width: auto; margin: 0; }
+      .main { padding: 20px; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 24 24 5 14 24 4Z" fill="none" stroke="var(--logo-icon-outline)" stroke-width="3.2" stroke-linejoin="round"/><path d="M5 15 24 25 24 44 5 34Z" fill="var(--logo-icon-left)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25 43 15 43 34 24 44Z" fill="var(--logo-icon-right)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25V44M9 22.5V32.8M9 22.5 18.5 27.5M9 27.7 18.5 32.7M9 32.8 18.5 37.8M28.5 34V28L32.5 30.8 38.5 23.8V31" fill="none" stroke="var(--logo-icon-detail)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="logo-word">EduManage</span></div>
+    <div class="nav-right">
+      <span id="userName"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+    </div>
+  </nav>
+
+  <div class="layout role-layout">
+    <aside class="sidebar app-sidebar role-sidebar" id="roleSidebar" data-role="accountant" aria-label="Accountant menu"></aside>
+    <script src="/role-sidebar.js"></script>
+
+    <main class="main role-main">
+
+      <!-- Overview -->
+      <section class="tab active" id="tab-overview">
+        <h1>Accountant Dashboard</h1>
+        <p class="sub">A quick summary of your school's fees</p>
+        <div class="stats">
+          <div class="stat"><div class="num" id="statCollected">Rs. 0</div><div class="label">Collected This Month</div></div>
+          <div class="stat"><div class="num" id="statOutstanding">Rs. 0</div><div class="label">Total Outstanding</div></div>
+          <div class="stat"><div class="num" id="statUnpaid">0</div><div class="label">Unpaid Vouchers</div></div>
+          <div class="stat"><div class="num" id="statDefaulters">0</div><div class="label">Defaulter Students</div></div>
+        </div>
+      </section>
+
+      <!-- Fee structure -->
+      <section class="tab" id="tab-structure">
+        <h1>Fee Structure</h1>
+        <p class="sub">Set the monthly fee of each class</p>
+        <div class="panel">
+          <p class="hint">A new fee applies to vouchers generated after you save it. Existing vouchers keep their old amount.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Class</th><th>Section</th><th>Monthly Fee (Rs.)</th><th></th></tr></thead>
+              <tbody id="structureBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vouchers -->
+      <section class="tab" id="tab-vouchers">
+        <h1>Vouchers</h1>
+        <p class="sub">Generate monthly vouchers, receive payments and print vouchers</p>
+
+        <div class="panel">
+          <h2>Generate Vouchers</h2>
+          <p class="hint">Creates one voucher per student, using the fee of their class. Running it again never creates duplicates.</p>
+          <form id="generateForm">
+            <div class="form-row">
+              <div><label>Month *</label><input type="month" id="genMonth" name="month" required></div>
+              <div><label>Due Date *</label><input type="date" id="genDue" name="due_date" required></div>
+              <div><label>Class</label><select id="genClass" name="class_id"></select></div>
+              <div><button class="btn" type="submit">Generate</button></div>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>All Vouchers</h2>
+          <div class="form-row" style="margin-bottom:20px;">
+            <div><label>Month</label><input type="month" id="filterMonth"></div>
+            <div><label>Class</label><select id="filterClass"></select></div>
+            <div>
+              <label>Status</label>
+              <select id="filterStatus">
+                <option value="">All</option>
+                <option value="unpaid">Unpaid</option>
+                <option value="partial">Partial</option>
+                <option value="paid">Paid</option>
+                <option value="overdue">Overdue</option>
+              </select>
+            </div>
+            <div><button class="btn btn-light" id="filterBtn" type="button">Show</button></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>No.</th><th>Student</th><th>Class</th><th>Month</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody id="vouchersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Defaulters -->
+      <section class="tab" id="tab-defaulters">
+        <h1>Defaulters</h1>
+        <p class="sub">Students who still owe fee after the due date</p>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Student</th><th>Class</th><th>Parent</th><th>Phone</th><th>Unpaid Months</th><th>Total Due</th><th>Oldest Due Date</th></tr>
+              </thead>
+              <tbody id="defaultersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Payment window -->
+  <div class="modal" id="payModal">
+    <div class="modal-box">
+      <h2>Receive Payment</h2>
+      <p id="payInfo"></p>
+      <div class="field">
+        <label>Amount (Rs.)</label>
+        <input type="number" id="payAmount" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input id="payNote" placeholder="e.g. Cash, receipt no. 125" maxlength="200">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-light" id="payCancel" type="button">Cancel</button>
+        <button class="btn" id="paySave" type="button">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let classes = [];
+    const voucherMap = {};
+    let payingId = null;
+
+    // ---------- Helpers ----------
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function money(n) {
+      return 'Rs. ' + Number(n).toLocaleString('en-US');
+    }
+
+    function monthLabel(m) {
+      const p = m.split('-').map(Number);
+      return new Date(p[0], p[1] - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    function classLabel(c) {
+      return c.class_name + (c.section ? ' - ' + c.section : '');
+    }
+
+    async function request(method, url, body) {
+      const options = { method: method, headers: {} };
+      if (body) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, options);
+      if (res.status === 401) { window.location.href = '/login.html'; return { success: false }; }
+      if (res.status === 403) { window.location.href = '/dashboard.html'; return { success: false }; }
+      return res.json();
+    }
+
+    let toastTimer;
+    function showMessage(text, ok) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.className = 'toast ' + (ok ? 'ok' : 'err');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.className = 'toast'; }, 5000);
+    }
+
+    // ---------- Tabs ----------
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'structure' || btn.dataset.tab === 'vouchers') loadStructure();
+      });
+    });
+
+    // ---------- Overview ----------
+    async function loadStats() {
+      const d = await request('GET', '/api/accountant/overview');
+      if (!d.success) return;
+      document.getElementById('statCollected').textContent = money(d.collected_this_month);
+      document.getElementById('statOutstanding').textContent = money(d.outstanding_total);
+      document.getElementById('statUnpaid').textContent = d.unpaid_vouchers;
+      document.getElementById('statDefaulters').textContent = d.defaulters;
+    }
+
+    // ---------- Fee structure ----------
+    async function loadStructure() {
+      const d = await request('GET', '/api/accountant/structure');
+      if (!d.success) return;
+      classes = d.classes;
+
+      const body = document.getElementById('structureBody');
+      if (classes.length === 0) {
+        body.innerHTML = '<tr><td colspan="4" class="empty">No classes yet. Ask the administrator to add classes.</td></tr>';
+      } else {
+        body.innerHTML = classes.map(function (c) {
+          return '<tr data-class="' + c.id + '"><td>' + esc(c.name) + '</td><td>' + esc(c.section) +
+            '</td><td><input type="number" min="1" step="1" value="' + esc(c.monthly_fee || '') + '" placeholder="Not set"></td>' +
+            '<td><button class="btn btn-small" data-save="' + c.id + '">Save</button></td></tr>';
+        }).join('');
+      }
+
+      const options = classes.map(function (c) {
+        return '<option value="' + c.id + '">' + esc(c.name) + (c.section ? ' - ' + esc(c.section) : '') + '</option>';
+      }).join('');
+      document.getElementById('genClass').innerHTML = '<option value="">All classes</option>' + options;
+      document.getElementById('filterClass').innerHTML = '<option value="">All classes</option>' + options;
+    }
+
+    window.addEventListener('focus', loadStructure);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) loadStructure();
+    });
+
+    document.getElementById('structureBody').addEventListener('click', async function (e) {
+      const btn = e.target.closest('[data-save]');
+      if (!btn) return;
+      const row = btn.closest('tr');
+      const fee = row.querySelector('input').value;
+
+      const d = await request('PUT', '/api/accountant/structure', { class_id: btn.dataset.save, monthly_fee: fee });
+      showMessage(d.message, d.success);
+    });
+
+    // ---------- Generate vouchers ----------
+    document.getElementById('generateForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      await loadStructure();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const d = await request('POST', '/api/accountant/vouchers/generate', data);
+      showMessage(d.message, d.success);
+      if (d.success) {
+        document.getElementById('filterMonth').value = data.month;
+        loadVouchers();
+        loadStats();
+        loadDefaulters();
+      }
+    });
+
+    // ---------- Voucher list ----------
+    function statusBadge(v) {
+      let css = 'unpaid';
+      let label = 'Unpaid';
+      if (v.status === 'paid') { css = 'paid'; label = 'Paid'; }
+      else if (v.overdue) { css = 'overdue'; label = 'Overdue'; }
+      else if (v.status === 'partial') { css = 'partial'; label = 'Partial'; }
+      return '<span class="badge st-' + css + '">' + label + '</span>';
+    }
+
+    async function loadVouchers() {
+      const params = new URLSearchParams({
+        month: document.getElementById('filterMonth').value,
+        class_id: document.getElementById('filterClass').value,
+        status: document.getElementById('filterStatus').value
+      });
+      const d = await request('GET', '/api/accountant/vouchers?' + params.toString());
+      if (!d.success) return;
+
+      const body = document.getElementById('vouchersBody');
+      if (d.vouchers.length === 0) {
+        body.innerHTML = '<tr><td colspan="10" class="empty">No vouchers found. Generate vouchers above.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = d.vouchers.map(function (v) {
+        voucherMap[v.id] = v;
+        const payBtn = v.balance > 0
+          ? '<button class="btn btn-small" data-pay="' + v.id + '">Receive</button>'
+          : '';
+        return '<tr><td>V-' + String(v.id).padStart(5, '0') + '</td><td>' + esc(v.student_name) +
+          ' <span style="color:var(--muted)">(Roll ' + esc(v.roll_no) + ')</span></td><td>' + esc(classLabel(v)) +
+          '</td><td>' + esc(monthLabel(v.month)) + '</td><td>' + money(v.amount) + '</td><td>' + money(v.paid) +
+          '</td><td>' + money(v.balance) + '</td><td>' + esc(v.due_date) + '</td><td>' + statusBadge(v) +
+          '</td><td><div class="actions">' + payBtn +
+          '<a class="btn btn-light btn-small" href="/voucher.html?id=' + v.id + '" target="_blank">Print</a></div></td></tr>';
+      }).join('');
+    }
+
+    document.getElementById('filterBtn').addEventListener('click', loadVouchers);
+    document.getElementById('filterClass').addEventListener('change', loadVouchers);
+    document.getElementById('filterStatus').addEventListener('change', loadVouchers);
+    document.getElementById('filterMonth').addEventListener('change', loadVouchers);
+
+    // ---------- Receive payment ----------
+    document.getElementById('vouchersBody').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-pay]');
+      if (!btn) return;
+      const v = voucherMap[btn.dataset.pay];
+      payingId = v.id;
+
+      document.getElementById('payInfo').textContent =
+        v.student_name + ' | ' + monthLabel(v.month) + ' | Balance: ' + money(v.balance);
+      const amountInput = document.getElementById('payAmount');
+      amountInput.value = v.balance;
+      amountInput.max = v.balance;
+      document.getElementById('payNote').value = '';
+      document.getElementById('payModal').classList.add('show');
+    });
+
+    document.getElementById('payCancel').addEventListener('click', function () {
+      document.getElementById('payModal').classList.remove('show');
+    });
+
+    document.getElementById('paySave').addEventListener('click', async function () {
+      const d = await request('POST', '/api/accountant/payments', {
+        voucher_id: payingId,
+        amount: document.getElementById('payAmount').value,
+        note: document.getElementById('payNote').value
+      });
+      showMessage(d.message, d.success);
+      if (d.success) {
+        document.getElementById('payModal').classList.remove('show');
+        loadVouchers();
+        loadStats();
+        loadDefaulters();
+      }
+    });
+
+    // ---------- Defaulters ----------
+    async function loadDefaulters() {
+      const d = await request('GET', '/api/accountant/defaulters');
+      if (!d.success) return;
+
+      const body = document.getElementById('defaultersBody');
+      if (d.defaulters.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="empty">No defaulters. All overdue fees are cleared.</td></tr>';
+        return;
+      }
+      body.innerHTML = d.defaulters.map(function (s) {
+        return '<tr><td>' + esc(s.full_name) + ' <span style="color:var(--muted)">(Roll ' + esc(s.roll_no) + ')</span></td><td>' +
+          esc(classLabel(s)) + '</td><td>' + esc(s.parent_name || 'Not linked') + '</td><td>' + esc(s.parent_phone || '-') +
+          '</td><td>' + s.months + '</td><td><b>' + money(s.total_due) + '</b></td><td>' + esc(s.oldest_due) + '</td></tr>';
+      }).join('');
+    }
+
+    // ---------- Logout ----------
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    // ---------- Start ----------
+    async function init() {
+      const res = await fetch('/api/me');
+      if (!res.ok) { window.location.href = '/login.html'; return; }
+      const me = await res.json();
+      if (me.user.role !== 'accountant') { window.location.href = '/dashboard.html'; return; }
+
+      document.getElementById('userName').textContent = me.user.full_name;
+
+      const now = new Date();
+      const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      document.getElementById('genMonth').value = month;
+      document.getElementById('genDue').value = month + '-10';
+      // Start with all vouchers visible; the filter can be narrowed by month below.
+      document.getElementById('filterMonth').value = '';
+
+      await loadStructure();
+      loadStats();
+      loadVouchers();
+      loadDefaulters();
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Card | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); padding: 24px 16px; }
+
+    .toolbar { max-width: 780px; margin: 0 auto 16px; display: flex; justify-content: space-between; align-items: center; }
+    .toolbar a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    .btn {
+      background: var(--gold); color: var(--navy); border: none; padding: 10px 22px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    .btn:hover { background: #dcb534; }
+
+    .card {
+      max-width: 780px; margin: 0 auto; background: #fff; border: 2px solid var(--navy);
+      border-radius: 8px; padding: 34px 38px; position: relative;
+    }
+    .head { text-align: center; border-bottom: 3px solid var(--gold); padding-bottom: 16px; margin-bottom: 22px; }
+    .head h1 { color: var(--navy); font-size: 26px; }
+    .head .logo { display: block; margin: 0 auto 8px; max-width: 240px; max-height: 130px; object-fit: contain; }
+    .head p { color: var(--muted); font-size: 14px; }
+    .title {
+      text-align: center; background: var(--navy); color: #fff; font-weight: 700;
+      letter-spacing: 2px; padding: 8px; border-radius: 4px; margin-bottom: 22px;
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 30px; margin-bottom: 24px; }
+    .item .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .item .v { font-weight: 600; color: var(--navy); font-size: 15px; }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 14px; }
+    th { text-align: left; background: #eef2f8; color: var(--navy); padding: 10px 12px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #e8edf3; }
+    th.num, td.num { text-align: right; }
+    tr.total td { font-weight: 700; border-top: 2px solid var(--navy); border-bottom: none; }
+    .pending { color: var(--muted); font-style: italic; }
+
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .box { background: #fffbea; border: 1px solid #e6d28a; border-radius: 8px; padding: 14px; text-align: center; }
+    .box .n { font-size: 24px; font-weight: 700; color: var(--navy); }
+    .box .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .note { color: #8a6200; background: #fff3d6; border-radius: 6px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+
+    .scale { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    .stamp {
+      position: absolute; top: 122px; right: 40px; transform: rotate(-12deg);
+      border: 4px solid; padding: 4px 18px; font-size: 26px; font-weight: 800; letter-spacing: 3px;
+      border-radius: 6px; opacity: 0.8;
+    }
+    .stamp.pass { color: #2e9e5b; }
+    .stamp.fail { color: #d64545; }
+
+    .signs { display: flex; justify-content: space-between; margin-top: 50px; font-size: 13px; color: var(--muted); }
+    .signs div { border-top: 1px solid #999; padding-top: 6px; width: 190px; text-align: center; }
+
+    .error { max-width: 780px; margin: 60px auto; text-align: center; color: #a12a1f; font-size: 18px; }
+
+    @media (max-width: 600px) {
+      .summary { grid-template-columns: 1fr 1fr; }
+      .card { padding: 24px 18px; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .card { border: 2px solid #000; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <div class="toolbar" id="toolbar">
+    <a href="/dashboard.html" id="backLink">&larr; Back</a>
+    <button class="btn" onclick="window.print()">Print Report Card</button>
+  </div>
+
+  <div id="content"></div>
+
+  <script>
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const url = '/api/reportcard?exam_id=' + encodeURIComponent(params.get('exam_id') || '') +
+        '&student_id=' + encodeURIComponent(params.get('student_id') || '');
+      const res = await fetch(url);
+
+      if (res.status === 401) { window.location.href = '/login.html'; return; }
+
+      const content = document.getElementById('content');
+      if (!res.ok) {
+        document.getElementById('toolbar').style.display = 'none';
+        content.innerHTML = '<div class="error">Report card not found.<br><br><a href="/dashboard.html">Go back</a></div>';
+        return;
+      }
+
+      const d = await res.json();
+      const c = d.card;
+
+      const backLinks = { parent: '/parent.html', admin: '/admin.html', principal: '/principal.html' };
+      document.getElementById('backLink').href = backLinks[d.role] || '/dashboard.html';
+
+      const className = c.exam.class_name + (c.exam.section ? ' - ' + c.exam.section : '');
+      const logo = d.school.has_logo ? '<img class="logo" src="/api/school/logo" alt="School logo">' : '';
+
+      const rows = c.subjects.map(function (s) {
+        if (s.marks === null) {
+          return '<tr><td>' + esc(s.name) + '</td><td class="num pending" colspan="4">Marks not entered yet</td></tr>';
+        }
+        return '<tr><td>' + esc(s.name) + '</td><td class="num">' + s.marks + '</td><td class="num">' + s.total +
+          '</td><td class="num">' + s.percentage + '%</td><td class="num"><b>' + esc(s.grade) + '</b></td></tr>';
+      }).join('');
+
+      const stamp = c.result
+        ? '<div class="stamp ' + c.result.toLowerCase() + '">' + c.result.toUpperCase() + '</div>'
+        : '';
+      const note = c.complete ? '' : '<div class="note">Some subject marks are still pending, so this result is not final.</div>';
+
+      content.innerHTML =
+        '<div class="card">' + stamp +
+                  '<div class="head">' + logo + '<h1>' + esc(d.school.name) + '</h1><p>' + esc(d.school.address || '') +
+            
+            
+            (d.school.phone ? ' | ' + esc(d.school.phone) : '') + '</p></div>' +
+          '<div class="title">REPORT CARD</div>' +
+          '<div class="grid">' +
+            '<div class="item"><div class="k">Student Name</div><div class="v">' + esc(c.student.full_name) + '</div></div>' +
+            '<div class="item"><div class="k">Exam</div><div class="v">' + esc(c.exam.name) + '</div></div>' +
+            '<div class="item"><div class="k">Class</div><div class="v">' + esc(className) + '</div></div>' +
+            '<div class="item"><div class="k">Roll No.</div><div class="v">' + esc(c.student.roll_no) + '</div></div>' +
+            '<div class="item"><div class="k">Parent</div><div class="v">' + esc(c.student.parent_name || '-') + '</div></div>' +
+          '</div>' +
+          '<table>' +
+            '<thead><tr><th>Subject</th><th class="num">Marks Obtained</th><th class="num">Total Marks</th><th class="num">Percentage</th><th class="num">Grade</th></tr></thead>' +
+            '<tbody>' + rows +
+              '<tr class="total"><td>Grand Total</td><td class="num">' + c.obtained + '</td><td class="num">' + c.total + '</td><td class="num">' +
+                (c.percentage === null ? '-' : c.percentage + '%') + '</td><td class="num">' + esc(c.grade || '-') + '</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          note +
+          '<div class="summary">' +
+            '<div class="box"><div class="n">' + (c.percentage === null ? '-' : c.percentage + '%') + '</div><div class="l">Percentage</div></div>' +
+            '<div class="box"><div class="n">' + esc(c.grade || '-') + '</div><div class="l">Grade</div></div>' +
+            '<div class="box"><div class="n">' + (c.position === null ? '-' : c.position + ' / ' + c.class_size) + '</div><div class="l">Position</div></div>' +
+            '<div class="box"><div class="n">' + esc(c.result || '-') + '</div><div class="l">Result</div></div>' +
+          '</div>' +
+          '<div class="scale">Grades: A+ (90 and above), A (80), B (70), C (60), D (50), E (40), F (below 40). Pass: 40% overall.</div>' +
+          '<div class="signs"><div>Class Teacher</div><div>Principal</div></div>' +
+        '</div>';
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+</body>
+</html>

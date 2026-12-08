@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard | EduManage</title>
+  <style>
+    :root { --navy:#0f2a4a; --gold:#c9a227; --bg:#f4f6f9; --text:#263244; --muted:#6b7280; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); }
+    .topbar { background:var(--navy); color:#fff; padding:16px 28px; display:flex; justify-content:space-between; align-items:center; }
+    .brand { font-size:20px; font-weight:700; }.brand span { color:var(--gold); }
+    .container { max-width:1100px; margin:28px auto; padding:0 20px; }
+    .login-card { max-width:420px; margin:12vh auto; background:#fff; border-radius:12px; padding:28px; box-shadow:0 8px 28px rgba(15,42,74,.12); }
+    h1,h2 { color:var(--navy); } h1 { margin:0 0 6px; font-size:25px; } h2 { font-size:18px; margin:0 0 16px; }
+    .sub { color:var(--muted); margin:0 0 22px; }
+    .panel { background:#fff; border-radius:10px; padding:22px; margin-bottom:20px; box-shadow:0 2px 12px rgba(15,42,74,.07); }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin:18px 0; }
+    .stat { background:#fff; padding:18px; border-radius:10px; border-top:3px solid var(--gold); box-shadow:0 2px 12px rgba(15,42,74,.07); }
+    .stat strong { display:block; font-size:26px; color:var(--navy); }.stat span { color:var(--muted); font-size:13px; }
+    label { display:block; font-size:13px; font-weight:700; color:var(--navy); margin-bottom:6px; }
+    input,select { width:100%; padding:10px 12px; border:1px solid #d5dde8; border-radius:6px; font:inherit; background:#fff; }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(150px,1fr)); gap:14px; align-items:end; }
+    .tabs { display:flex; gap:8px; margin-bottom:16px; }
+    .tab { border:0; background:#eaf0f7; color:var(--navy); border-radius:6px; padding:9px 14px; cursor:pointer; font-weight:700; }
+    .tab.active { background:var(--navy); color:#fff; }
+    button { font-family:inherit; }
+    .btn { border:0; border-radius:6px; padding:10px 16px; background:var(--gold); color:var(--navy); font-weight:700; cursor:pointer; }
+    .btn-secondary { background:#edf2f7; }
+    .approve { background:#dff3e6; color:#19733a; }.reject { background:#fde8e5; color:#a12a1f; }
+    .logout { background:#fff; color:var(--navy); }
+    table { width:100%; border-collapse:collapse; }
+    th { text-align:left; background:var(--navy); color:#fff; padding:11px; font-size:13px; }
+    td { padding:12px 11px; border-bottom:1px solid #edf0f4; font-size:14px; }
+    .table-wrap { overflow-x:auto; }
+    .actions { display:flex; gap:6px; }
+    .badge { padding:4px 9px; border-radius:20px; background:#eef2f7; color:var(--navy); font-size:12px; font-weight:700; }
+    .badge.pending { background:#fff4d6; color:#815d00; }.badge.approved { background:#dff3e6; color:#19733a; }.badge.rejected { background:#fde8e5; color:#a12a1f; }
+    .message { display:none; margin-bottom:14px; padding:12px 14px; border-radius:6px; }.message.show { display:block; }
+    .message.success { background:#dff3e6; color:#19733a; }.message.error { background:#fde8e5; color:#a12a1f; }
+    @media(max-width:800px) { .grid { grid-template-columns:1fr 1fr; }.topbar { padding:14px 16px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">EduManage <span>Owner Dashboard</span></div>
+    <button class="btn logout" id="logoutBtn" style="display:none">Logout</button>
+  </header>
+
+  <main class="container">
+    <section id="loginView" class="login-card">
+      <h1>Owner sign in</h1>
+      <p class="sub">Sign in to manage schools, subscriptions, and user accounts. <a href="/owner-setup.html">First-time Owner setup</a></p>
+      <div id="loginMessage" class="message"></div>
+      <form id="loginForm">
+        <div style="margin-bottom:14px"><label>Email</label><input type="email" name="email" required></div>
+        <div style="margin-bottom:18px"><label>Password</label><input type="password" name="password" required></div>
+        <button class="btn" type="submit" style="width:100%">Sign in</button>
+      </form>
+    </section>
+
+    <section id="dashboardView" style="display:none">
+      <h1>Super Admin Dashboard</h1>
+      <p class="sub">Manage schools, subscription payments, and all school user accounts.</p>
+      <div id="message" class="message"></div>
+      <div class="stats">
+        <div class="stat"><strong id="schoolCount">0</strong><span>Schools</span></div>
+        <div class="stat"><strong id="userCount">0</strong><span>User accounts</span></div>
+        <div class="stat"><strong id="pendingCount">0</strong><span>Pending payments</span></div>
+      </div>
+
+      <div class="panel">
+        <h2>School access</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>School</th><th>Status</th><th>Paid until</th><th>Pending payments</th><th>Action</th></tr></thead>
+            <tbody id="schoolsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 id="userFormTitle">Create school user</h2>
+        <form id="ownerUserForm" class="grid">
+          <input type="hidden" name="user_id">
+          <div><label>School</label><select name="school_id" id="ownerUserSchoolSelect" required></select></div>
+          <div><label>Full name</label><input name="full_name" maxlength="200" required></div>
+          <div><label>Email</label><input name="email" type="email" maxlength="254" required></div>
+          <div><label>Phone</label><input name="phone"></div>
+          <div><label>Role</label><select name="role" required>
+            <option value="admin">Admin</option><option value="principal">Principal</option>
+            <option value="teacher">Teacher</option><option value="accountant">Accountant</option>
+            <option value="parent">Parent</option>
+          </select></div>
+          <div id="ownerUserPasswordField"><label>Initial password</label><input name="password" type="password" minlength="8" maxlength="100" autocomplete="new-password"></div>
+          <div><button class="btn" type="submit" id="ownerUserSubmit">Create account</button> <button class="btn btn-secondary" type="button" id="cancelUserEdit" hidden>Cancel edit</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Manage user accounts</h2>
+        <div class="grid" style="margin-bottom:14px">
+          <div><label>Filter by school</label><select id="ownerUserSchoolFilter"></select></div>
+          <div><label>Filter by role</label><select id="ownerUserRoleFilter">
+            <option value="">All roles</option><option>admin</option><option>principal</option>
+            <option>teacher</option><option>accountant</option><option>parent</option>
+          </select></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>School</th><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Actions</th></tr></thead>
+            <tbody id="ownerUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Owner security</h2>
+        <form id="ownerPasswordForm" class="grid">
+          <div><label>Current password</label><input type="password" name="current_password" required autocomplete="current-password"></div>
+          <div><label>New password (12+ characters)</label><input type="password" name="new_password" minlength="12" maxlength="100" required autocomplete="new-password"></div>
+          <div><button class="btn" type="submit">Change Owner password</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Record a payment</h2>
+        <form id="recordForm" class="grid">
+          <div><label>School</label><select name="school_id" id="schoolSelect" required></select></div>
+          <div><label>Type</label><select name="payment_type"><option value="monthly">Monthly PKR 2,000</option><option value="advance">Advance PKR 5,000</option></select></div>
+          <div><label>Amount (PKR)</label><input name="amount" type="number" min="1" value="2000" required></div>
+          <div><label>Payment method</label><input type="text" value="Cash" readonly></div>
+          <div><label id="recordReferenceLabel">Cash Payment Reference</label><input name="payment_reference" id="recordPaymentReference" placeholder="Enter the cash receipt or collector reference" required></div>
+          <div><label>Payment date</label><input name="payment_date" type="date" required></div>
+          <div><button class="btn" type="submit">Record & approve</button></div>
+        </form>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-status="pending">Pending</button>
+        <button class="tab" data-status="approved">Approved</button>
+        <button class="tab" data-status="rejected">Rejected</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>School</th><th>Type</th><th>Amount</th><th>Method</th><th>Reference</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="paymentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const loginView = document.getElementById('loginView');
+    const dashboardView = document.getElementById('dashboardView');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const messageBox = document.getElementById('message');
+    let activeStatus = 'pending';
+    let schoolRecords = [];
+
+    function showMessage(text, type) {
+      messageBox.textName = '';
+      messageBox.className = 'message show ' + type;
+      messageBox.textContent = text;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function api(url, options) {
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Request failed.');
+      return data;
+    }
+
+    async function checkSession() {
+      try {
+        await api('/api/platform/me');
+        loginView.style.display = 'none';
+        dashboardView.style.display = 'block';
+        logoutBtn.style.display = 'block';
+        await loadSchools();
+        await loadOverview();
+        await loadOwnerUsers();
+        await loadPayments();
+      } catch (error) {
+        loginView.style.display = 'block';
+        dashboardView.style.display = 'none';
+        logoutBtn.style.display = 'none';
+        if (error.message !== 'Owner sign-in required.') {
+          const loginMessage = document.getElementById('loginMessage');
+          loginMessage.className = 'message show error';
+          loginMessage.textContent = 'Could not verify the Owner session: ' + error.message;
+        }
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(event.target).entries());
+      const loginMessage = document.getElementById('loginMessage');
+      try {
+        await api('/api/platform/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+        await checkSession();
+      } catch (error) {
+        loginMessage.className = 'message show error';
+        loginMessage.textContent = error.message;
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await api('/api/platform/logout', { method:'POST' });
+      location.reload();
+    });
+
+    async function loadSchools() {
+      const data = await api('/api/platform/schools');
+      schoolRecords = data.schools;
+      const schoolOptions = '<option value="">Select school</option>' + data.schools.map((school) =>
+        '<option value="' + school.id + '">' + escapeHtml(school.name) + ' - ' + school.subscription_status + '</option>'
+      ).join('');
+      document.getElementById('schoolSelect').innerHTML = schoolOptions;
+      document.getElementById('ownerUserSchoolSelect').innerHTML = schoolOptions;
+      document.getElementById('ownerUserSchoolFilter').innerHTML =
+        '<option value="">All schools</option>' + data.schools.map((school) =>
+          '<option value="' + school.id + '">' + escapeHtml(school.name) + '</option>'
+        ).join('');
+      document.getElementById('schoolsBody').innerHTML = data.schools.length
+        ? data.schools.map((school) =>
+          '<tr><td>' + escapeHtml(school.name) + '</td>' +
+          '<td><span class="badge">' + escapeHtml(school.subscription_status) + '</span></td>' +
+          '<td>' + escapeHtml(school.paid_until || 'Not set') + '</td>' +
+          '<td>' + Number(school.pending_payments) + '</td>' +
+          '<td><button class="btn btn-secondary" data-school-status="' +
+            (school.subscription_status === 'active' ? 'suspended' : 'active') +
+            '" data-school-id="' + school.id + '">' +
+            (school.subscription_status === 'active' ? 'Suspend' : 'Activate') + '</button></td></tr>'
+        ).join('')
+        : '<tr><td colspan="5">No schools registered.</td></tr>';
+    }
+
+    async function loadOverview() {
+      const data = await api('/api/platform/overview');
+      document.getElementById('schoolCount').textContent = data.schools;
+      document.getElementById('userCount').textContent = data.users;
+      document.getElementById('pendingCount').textContent = data.pendingPayments;
+    }
+
+    async function loadOwnerUsers() {
+      const schoolId = document.getElementById('ownerUserSchoolFilter').value;
+      const role = document.getElementById('ownerUserRoleFilter').value;
+      const query = new URLSearchParams();
+      if (schoolId) query.set('school_id', schoolId);
+      if (role) query.set('role', role);
+      const data = await api('/api/platform/users?' + query.toString());
+      const body = document.getElementById('ownerUsersBody');
+      body.innerHTML = data.users.length
+        ? data.users.map((user) =>
+          '<tr><td>' + escapeHtml(user.school_name) + '</td><td>' + escapeHtml(user.full_name) +
+          '</td><td>' + escapeHtml(user.email) + '</td><td><span class="badge">' +
+          escapeHtml(user.role) + '</span></td><td>' + escapeHtml(user.phone || '') +
+          '</td><td><div class="actions"><button class="btn btn-secondary" data-user-edit="' +
+          user.id + '">Edit</button><button class="btn btn-secondary" data-user-password="' +
+          user.id + '">Reset password</button><button class="btn reject" data-user-delete="' +
+          user.id + '">Delete</button></div></td></tr>'
+        ).join('')
+        : '<tr><td colspan="6" style="text-align:center;color:#6b7280;padding:24px">No user accounts found.</td></tr>';
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement('div');
+      div.textContent = value == null ? '' : String(value);
+      return div.innerHTML;
+    }
+
+    async function loadPayments() {
+      const data = await api('/api/platform/payments?status=' + encodeURIComponent(activeStatus));
+      const body = document.getElementById('paymentsBody');
+      if (!data.payments.length) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#6b7280;padding:28px">No payment requests found.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.payments.map((payment) =>
+        '<tr>' +
+          '<td><strong>' + escapeHtml(payment.school_name) + '</strong><br><small>' + escapeHtml(payment.school_email || '') + '</small></td>' +
+          '<td>' + escapeHtml(payment.payment_type) + '</td>' +
+          '<td>PKR ' + Number(payment.amount).toLocaleString() + '</td>' +
+          '<td>' + escapeHtml(payment.payment_method) + '</td>' +
+          '<td>' + escapeHtml(payment.payment_reference || '-') + '</td>' +
+          '<td>' + escapeHtml(payment.payment_date || payment.created_at) + '</td>' +
+          '<td><span class="badge ' + payment.status + '">' + escapeHtml(payment.status) + '</span></td>' +
+          '<td>' + (payment.status === 'pending'
+            ? '<div class="actions"><button class="btn approve" data-action="approve" data-id="' + payment.id + '">Approve</button><button class="btn reject" data-action="reject" data-id="' + payment.id + '">Reject</button></div>'
+            : '-') + '</td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', async () => {
+      document.querySelectorAll('.tab').forEach((item) => item.classList.remove('active'));
+      tab.classList.add('active');
+      activeStatus = tab.dataset.status;
+      await loadPayments();
+    }));
+
+    document.getElementById('paymentsBody').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const id = button.dataset.id;
+      const action = button.dataset.action;
+      if (action === 'reject') {
+        const note = window.prompt('Optional rejection reason:') || '';
+        try {
+          await api('/api/platform/payments/' + id + '/reject', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ note }) });
+          showMessage('Payment request rejected.', 'success');
+          await loadPayments();
+        } catch (error) { showMessage(error.message, 'error'); }
+      } else {
+        if (!window.confirm('Approve this payment?')) return;
+        try {
+          await api('/api/platform/payments/' + id + '/approve', { method:'POST' });
+          showMessage('Payment approved and subscription updated.', 'success');
+          await loadSchools();
+          await loadOverview();
+          await loadPayments();
+        } catch (error) { showMessage(error.message, 'error'); }
+      }
+    });
+
+    document.getElementById('schoolsBody').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-school-status]');
+      if (!button) return;
+      const school = schoolRecords.find((item) => String(item.id) === button.dataset.schoolId);
+      if (!school) return;
+      const status = button.dataset.schoolStatus;
+      if (status === 'active' && (!school.paid_until || school.paid_until < new Date().toISOString().slice(0, 10))) {
+        showMessage('Record an approved payment before activating a school without a current paid-through date.', 'error');
+        return;
+      }
+      if (!window.confirm((status === 'active' ? 'Activate' : 'Suspend') + ' ' + school.name + '?')) return;
+      try {
+        await api('/api/platform/schools/' + school.id + '/status', {
+          method:'PUT',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ status })
+        });
+        showMessage('School access updated.', 'success');
+        await loadSchools();
+      } catch (error) { showMessage(error.message, 'error'); }
+    });
+
+    const ownerUserForm = document.getElementById('ownerUserForm');
+    const ownerUserPassword = ownerUserForm.elements.password;
+    const ownerUserSchool = ownerUserForm.elements.school_id;
+
+    function resetOwnerUserForm() {
+      ownerUserForm.reset();
+      ownerUserForm.elements.user_id.value = '';
+      ownerUserSchool.disabled = false;
+      ownerUserPassword.required = true;
+      ownerUserPassword.closest('div').hidden = false;
+      document.getElementById('userFormTitle').textContent = 'Create school user';
+      document.getElementById('ownerUserSubmit').textContent = 'Create account';
+      document.getElementById('cancelUserEdit').hidden = true;
+    }
+
+    ownerUserForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(ownerUserForm).entries());
+      const userId = data.user_id;
+      delete data.user_id;
+      try {
+        const url = userId ? '/api/platform/users/' + userId : '/api/platform/users';
+        await api(url, {
+          method:userId ? 'PUT' : 'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(data)
+        });
+        showMessage(userId ? 'User account updated.' : 'User account created.', 'success');
+        resetOwnerUserForm();
+        await loadOwnerUsers();
+        await loadOverview();
+      } catch (error) { showMessage(error.message, 'error'); }
+    });
+
+    document.getElementById('cancelUserEdit').addEventListener('click', resetOwnerUserForm);
+    document.getElementById('ownerUserSchoolFilter').addEventListener('change', loadOwnerUsers);
+    document.getElementById('ownerUserRoleFilter').addEventListener('change', loadOwnerUsers);
+
+    document.getElementById('ownerUsersBody').addEventListener('click', async (event) => {
+      const editButton = event.target.closest('button[data-user-edit]');
+      const passwordButton = event.target.closest('button[data-user-password]');
+      const deleteButton = event.target.closest('button[data-user-delete]');
+      if (editButton) {
+        const user = (await api('/api/platform/users')).users.find((item) => String(item.id) === editButton.dataset.userEdit);
+        if (!user) return;
+        resetOwnerUserForm();
+        ownerUserForm.elements.user_id.value = user.id;
+        ownerUserSchool.value = user.school_id;
+        ownerUserSchool.disabled = true;
+        ownerUserForm.elements.full_name.value = user.full_name;
+        ownerUserForm.elements.email.value = user.email;
+        ownerUserForm.elements.phone.value = user.phone || '';
+        ownerUserForm.elements.role.value = user.role;
+        ownerUserPassword.required = false;
+        ownerUserPassword.closest('div').hidden = true;
+        document.getElementById('userFormTitle').textContent = 'Edit school user';
+        document.getElementById('ownerUserSubmit').textContent = 'Save changes';
+        document.getElementById('cancelUserEdit').hidden = false;
+        ownerUserForm.scrollIntoView({ behavior:'smooth', block:'center' });
+        return;
+      }
+      if (passwordButton) {
+        const password = window.prompt('Enter a new password (at least 8 characters):');
+        if (password === null) return;
+        try {
+          await api('/api/platform/users/' + passwordButton.dataset.userPassword + '/password', {
+            method:'PUT',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ password })
+          });
+          showMessage('User password reset.', 'success');
+        } catch (error) { showMessage(error.message, 'error'); }
+        return;
+      }
+      if (deleteButton) {
+        if (!window.confirm('Delete this account? Historical school records will be retained where possible.')) return;
+        try {
+          await api('/api/platform/users/' + deleteButton.dataset.userDelete, { method:'DELETE' });
+          showMessage('User account deleted.', 'success');
+          await loadOwnerUsers();
+          await loadOverview();
+        } catch (error) { showMessage(error.message, 'error'); }
+      }
+    });
+
+    document.getElementById('ownerPasswordForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(event.target).entries());
+      try {
+        const result = await api('/api/platform/change-password', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(data)
+        });
+        showMessage(result.message, 'success');
+        event.target.reset();
+      } catch (error) { showMessage(error.message, 'error'); }
+    });
+
+    document.getElementById('recordForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(event.target).entries());
+      data.school_id = Number(data.school_id);
+      data.amount = Number(data.amount);
+      try {
+        await api('/api/platform/payments/record', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+        showMessage('Payment recorded and the subscription updated.', 'success');
+        event.target.reset();
+        document.querySelector('[name="payment_date"]').value = new Date().toISOString().slice(0, 10);
+        await loadSchools();
+        await loadOverview();
+      } catch (error) { showMessage(error.message, 'error'); }
+    });
+
+    document.querySelector('[name="payment_date"]').value = new Date().toISOString().slice(0, 10);
+
+    checkSession();
+  </script>
+</body>
+</html>

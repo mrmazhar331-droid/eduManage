@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fee Voucher | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); padding: 24px 16px; }
+
+    .toolbar { max-width: 760px; margin: 0 auto 16px; display: flex; justify-content: space-between; align-items: center; }
+    .toolbar a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    .btn {
+      background: var(--gold); color: var(--navy); border: none; padding: 10px 22px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    .btn:hover { background: #dcb534; }
+
+    .voucher {
+      max-width: 760px; margin: 0 auto; background: #fff; border: 2px solid var(--navy);
+      border-radius: 8px; padding: 34px 38px; position: relative;
+    }
+    .head { text-align: center; border-bottom: 3px solid var(--gold); padding-bottom: 16px; margin-bottom: 22px; }
+    .head h1 { color: var(--navy); font-size: 26px; }
+    .head .logo { display: block; margin: 0 auto 8px; max-width: 240px; max-height: 130px; object-fit: contain; }
+    .head p { color: var(--muted); font-size: 14px; }
+    .title {
+      text-align: center; background: var(--navy); color: #fff; font-weight: 700;
+      letter-spacing: 2px; padding: 8px; border-radius: 4px; margin-bottom: 22px;
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 30px; margin-bottom: 24px; }
+    .item .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .item .v { font-weight: 600; color: var(--navy); font-size: 15px; }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+    th { text-align: left; background: #eef2f8; color: var(--navy); padding: 10px 12px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #e8edf3; }
+    td.num, th.num { text-align: right; }
+    tr.total td { font-weight: 700; font-size: 16px; border-top: 2px solid var(--navy); border-bottom: none; }
+
+    .sub-title { color: var(--navy); font-weight: 700; margin-bottom: 8px; font-size: 14px; }
+
+    .stamp {
+      position: absolute; top: 120px; right: 40px; transform: rotate(-12deg);
+      border: 4px solid; padding: 4px 18px; font-size: 28px; font-weight: 800; letter-spacing: 3px;
+      border-radius: 6px; opacity: 0.8;
+    }
+    .stamp.paid { color: #2e9e5b; }
+    .stamp.partial { color: #e0a100; }
+    .stamp.unpaid { color: #d64545; }
+
+    .signs { display: flex; justify-content: space-between; margin-top: 50px; font-size: 13px; color: var(--muted); }
+    .signs div { border-top: 1px solid #999; padding-top: 6px; width: 200px; text-align: center; }
+
+    .error { max-width: 760px; margin: 60px auto; text-align: center; color: #a12a1f; font-size: 18px; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .voucher { border: 2px solid #000; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <div class="toolbar" id="toolbar">
+    <a href="/dashboard.html" id="backLink">&larr; Back</a>
+    <button class="btn" onclick="window.print()">Print Voucher</button>
+  </div>
+
+  <div id="content"></div>
+
+  <script>
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function money(n) {
+      return 'Rs. ' + Number(n).toLocaleString('en-US');
+    }
+
+    function monthLabel(m) {
+      const p = m.split('-').map(Number);
+      return new Date(p[0], p[1] - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    async function init() {
+      const id = new URLSearchParams(window.location.search).get('id');
+      const res = await fetch('/api/voucher/' + encodeURIComponent(id || ''));
+
+      if (res.status === 401) { window.location.href = '/login.html'; return; }
+
+      const content = document.getElementById('content');
+      if (!res.ok) {
+        document.getElementById('toolbar').style.display = 'none';
+        content.innerHTML = '<div class="error">Voucher not found.<br><br><a href="/dashboard.html">Go back</a></div>';
+        return;
+      }
+
+      const d = await res.json();
+      const v = d.voucher;
+
+      const backLinks = { accountant: '/accountant.html', parent: '/parent.html' };
+      document.getElementById('backLink').href = backLinks[d.role] || '/dashboard.html';
+
+      const className = v.class_name + (v.section ? ' - ' + v.section : '');
+      const logo = d.school.has_logo ? '<img class="logo" src="/api/school/logo" alt="School logo">' : '';
+      const stamp = { paid: 'PAID', partial: 'PARTIAL', unpaid: 'UNPAID' }[v.status];
+
+      const payments = d.payments.length === 0
+        ? '<p style="color:var(--muted);font-size:14px;margin-bottom:20px;">No payments received yet.</p>'
+        : '<div class="sub-title">Payments Received</div><table><thead><tr><th>Date</th><th>Note</th><th class="num">Amount</th></tr></thead><tbody>' +
+          d.payments.map(function (p) {
+            return '<tr><td>' + esc(p.paid_on) + '</td><td>' + esc(p.note || '-') + '</td><td class="num">' + money(p.amount) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+
+      content.innerHTML =
+        '<div class="voucher">' +
+          '<div class="stamp ' + v.status + '">' + stamp + '</div>' +
+                   '<div class="head">' + logo + '<h1>' + esc(d.school.name) + '</h1><p>' + esc(d.school.address || '') +
+            (d.school.phone ? ' | ' + esc(d.school.phone) : '') + '</p></div>' +
+          '<div class="title">FEE VOUCHER</div>' +
+          '<div class="grid">' +
+            '<div class="item"><div class="k">Voucher No.</div><div class="v">' + esc(v.number) + '</div></div>' +
+            '<div class="item"><div class="k">Fee Month</div><div class="v">' + esc(monthLabel(v.month)) + '</div></div>' +
+            '<div class="item"><div class="k">Student Name</div><div class="v">' + esc(v.student_name) + '</div></div>' +
+            '<div class="item"><div class="k">Class / Roll No.</div><div class="v">' + esc(className) + ' / ' + esc(v.roll_no) + '</div></div>' +
+            '<div class="item"><div class="k">Parent</div><div class="v">' + esc(v.parent_name || '-') + '</div></div>' +
+            '<div class="item"><div class="k">Due Date</div><div class="v">' + esc(v.due_date) + '</div></div>' +
+          '</div>' +
+          '<table>' +
+            '<thead><tr><th>Description</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td>Monthly Tuition Fee</td><td class="num">' + money(v.amount) + '</td></tr>' +
+              '<tr><td>Paid So Far</td><td class="num">' + money(v.paid) + '</td></tr>' +
+              '<tr class="total"><td>Balance Payable</td><td class="num">' + money(v.balance) + '</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          payments +
+          '<div class="signs"><div>Accountant</div><div>Parent / Guardian</div></div>' +
+        '</div>';
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+</body>
+</html>

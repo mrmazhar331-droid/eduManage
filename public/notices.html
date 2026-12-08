@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notice Board | EduManage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0f2a4a;
+      --navy-light: #1c3f6e;
+      --gold: #c9a227;
+      --bg: #f5f7fa;
+      --text: #2d3748;
+      --muted: #6b7280;
+    }
+
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); }
+
+    .navbar {
+      background: var(--navy);
+      padding: 14px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo { color: #fff; font-size: 22px; font-weight: 700; }
+    .logo span { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 18px; color: #dbe4f0; font-size: 15px; }
+    .nav-link { color: #dbe4f0; text-decoration: none; }
+    .nav-link:hover { color: var(--gold); }
+    .btn-logout {
+      background: var(--gold); color: var(--navy); border: none;
+      padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    .btn-logout:hover { background: #dcb534; }
+
+    .welcome {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff; padding: 32px 40px;
+    }
+    .welcome h1 { font-size: 28px; margin-bottom: 6px; }
+    .welcome p { color: #cbd5e1; }
+
+    .content { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+
+    .panel {
+      background: #fff; border-radius: 10px; padding: 26px; margin-bottom: 26px;
+      box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .panel h2 { color: var(--navy); font-size: 18px; margin-bottom: 16px; }
+
+    .field { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--navy); }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d9e6; border-radius: 6px;
+      font-size: 14px; font-family: inherit; background: #fff;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .btn {
+      background: var(--gold); color: var(--navy); border: none; padding: 11px 26px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    .btn:hover { background: #dcb534; }
+    .btn-danger { background: #fdecea; color: #a12a1f; padding: 6px 14px; font-size: 13px; }
+    .btn-danger:hover { background: #f8d3ce; }
+
+    .notice {
+      background: #fff; border-radius: 10px; padding: 22px 26px; margin-bottom: 18px;
+      border-left: 5px solid var(--gold); box-shadow: 0 2px 12px rgba(15, 42, 74, 0.08);
+    }
+    .notice-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+    .notice h3 { color: var(--navy); font-size: 18px; }
+    .notice .body { margin: 10px 0 14px; white-space: pre-wrap; line-height: 1.6; }
+    .notice .meta { font-size: 13px; color: var(--muted); }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 12px;
+      border-radius: 12px; margin-right: 8px; vertical-align: 2px;
+    }
+    .tag.aud { background: #eef2f8; color: var(--navy); }
+    .tag.new { background: var(--gold); color: var(--navy); }
+
+    .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+
+    .notice-layout { display: flex; min-height: calc(100vh - 62px); }
+    .notice-layout > .sidebar { flex: 0 0 240px; }
+    .notice-main { flex: 1; min-width: 0; }
+
+    .toast {
+      position: fixed; top: 80px; right: 24px; padding: 14px 20px; border-radius: 8px;
+      font-size: 14px; display: none; z-index: 20; max-width: 380px; box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    .toast.ok { display: block; background: #e8f6ee; color: #1d6b3e; border: 1px solid #b8e0c9; }
+    .toast.err { display: block; background: #fdecea; color: #a12a1f; border: 1px solid #f5c2bd; }
+
+    @media (max-width: 700px) {
+      .navbar { padding: 14px 18px; }
+      .notice-layout { display: block; }
+      .notice-layout > .sidebar { width: 100%; }
+      .welcome { padding: 26px 20px; }
+      .row { grid-template-columns: 1fr; gap: 0; }
+    }
+  </style>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-indicator.js" defer></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 24 24 5 14 24 4Z" fill="none" stroke="var(--logo-icon-outline)" stroke-width="3.2" stroke-linejoin="round"/><path d="M5 15 24 25 24 44 5 34Z" fill="var(--logo-icon-left)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25 43 15 43 34 24 44Z" fill="var(--logo-icon-right)" stroke="var(--logo-icon-detail)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 25V44M9 22.5V32.8M9 22.5 18.5 27.5M9 27.7 18.5 32.7M9 32.8 18.5 37.8M28.5 34V28L32.5 30.8 38.5 23.8V31" fill="none" stroke="var(--logo-icon-detail)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="logo-word">EduManage</span></div>
+    <div class="nav-right">
+      <a class="nav-link" id="backLink" href="/dashboard.html">&larr; Dashboard</a>
+      <span id="userName"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+    </div>
+  </nav>
+
+  <div class="notice-layout">
+    <aside class="sidebar admin-sidebar" id="adminSidebar" aria-label="Administrator menu" hidden></aside>
+    <aside class="sidebar app-sidebar role-sidebar" id="roleSidebar" aria-label="Role menu" hidden></aside>
+    <div class="notice-main">
+      <header class="welcome">
+        <h1>Notice Board</h1>
+        <p id="schoolName"></p>
+      </header>
+
+      <div class="content">
+
+        <!-- Post form (principal and administrator only) -->
+        <div class="panel" id="postPanel" style="display:none;">
+          <h2>Post a New Notice</h2>
+          <form id="noticeForm">
+            <div class="field">
+              <label>Title *</label>
+              <input name="title" maxlength="120" placeholder="e.g. Winter Vacations Announcement" required>
+            </div>
+            <div class="field">
+              <label>Message *</label>
+              <textarea name="message" maxlength="2000" placeholder="Write the full notice here" required></textarea>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label>Who should see this? *</label>
+                <select id="audience" name="audience">
+                  <option value="all">Everyone</option>
+                  <option value="teachers">Teachers only</option>
+                  <option value="parents">Parents only</option>
+                  <option value="class">A specific class</option>
+                </select>
+              </div>
+              <div class="field" id="classField" style="display:none;">
+                <label>Class *</label>
+                <select id="classSelect" name="class_id"></select>
+              </div>
+            </div>
+            <button class="btn" type="submit">Post Notice</button>
+          </form>
+        </div>
+
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let canPost = false;
+
+    // ---------- Helpers ----------
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    async function request(method, url, body) {
+      const options = { method: method, headers: {} };
+      if (body) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, options);
+      if (res.status === 401) { window.location.href = '/login.html'; return { success: false }; }
+      return res.json();
+    }
+
+    let toastTimer;
+    function showMessage(text, ok) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.className = 'toast ' + (ok ? 'ok' : 'err');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.className = 'toast'; }, 4000);
+    }
+
+    // The database stores UTC time, so convert it to the local time
+    function toDate(createdAt) {
+      return new Date(createdAt.replace(' ', 'T') + 'Z');
+    }
+
+    function formatTime(createdAt) {
+      return toDate(createdAt).toLocaleString([], {
+        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function isNew(createdAt) {
+      return Date.now() - toDate(createdAt).getTime() < 3 * 24 * 60 * 60 * 1000;
+    }
+
+    function audienceLabel(n) {
+      if (n.audience === 'all') return 'Everyone';
+      if (n.audience === 'teachers') return 'Teachers';
+      if (n.audience === 'parents') return 'Parents';
+      return n.class_name + (n.section ? ' - ' + n.section : '');
+    }
+
+    // ---------- Notice list ----------
+    async function loadNotices() {
+      const d = await request('GET', '/api/notices');
+      if (!d.success) return;
+      canPost = d.can_post;
+
+      const list = document.getElementById('list');
+      if (d.notices.length === 0) {
+        list.innerHTML = '<div class="panel empty">No notices yet.</div>';
+        return;
+      }
+
+      list.innerHTML = d.notices.map(function (n) {
+        const del = canPost ? '<button class="btn btn-danger" data-delete="' + n.id + '">Delete</button>' : '';
+        return '<div class="notice">' +
+          '<div class="notice-top"><h3>' +
+            (isNew(n.created_at) ? '<span class="tag new">NEW</span>' : '') + esc(n.title) +
+          '</h3>' + del + '</div>' +
+          '<div class="body">' + esc(n.message) + '</div>' +
+          '<div class="meta"><span class="tag aud">' + esc(audienceLabel(n)) + '</span>' +
+            'Posted by ' + esc(n.posted_by_name || 'School') + ' &middot; ' + esc(formatTime(n.created_at)) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    document.getElementById('list').addEventListener('click', async function (e) {
+      const btn = e.target.closest('[data-delete]');
+      if (!btn) return;
+      if (!confirm('Delete this notice?')) return;
+
+      const d = await request('DELETE', '/api/notices/' + btn.dataset.delete);
+      showMessage(d.message, d.success);
+      if (d.success) loadNotices();
+    });
+
+    // ---------- Post form ----------
+    document.getElementById('audience').addEventListener('change', function (e) {
+      document.getElementById('classField').style.display = e.target.value === 'class' ? 'block' : 'none';
+    });
+
+    async function loadClasses() {
+      const d = await request('GET', '/api/notices/options');
+      if (!d.success) return;
+      document.getElementById('classSelect').innerHTML = d.classes.length === 0
+        ? '<option value="">No classes added yet</option>'
+        : d.classes.map(function (c) {
+            return '<option value="' + c.id + '">' + esc(c.name) + (c.section ? ' - ' + esc(c.section) : '') + '</option>';
+          }).join('');
+    }
+
+    document.getElementById('noticeForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const d = await request('POST', '/api/notices', data);
+      showMessage(d.message, d.success);
+      if (d.success) {
+        e.target.reset();
+        document.getElementById('classField').style.display = 'none';
+        loadNotices();
+      }
+    });
+
+    // ---------- Logout ----------
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    // ---------- Start ----------
+    async function init() {
+      const res = await fetch('/api/me');
+      if (!res.ok) { window.location.href = '/login.html'; return; }
+      const me = await res.json();
+
+      document.getElementById('userName').textContent = me.user.full_name;
+      document.getElementById('schoolName').textContent = me.school_name;
+      if (me.user.role === 'admin') {
+        document.getElementById('schoolTitle').textContent = me.school_name;
+        document.getElementById('adminSidebar').hidden = false;
+      } else {
+        document.getElementById('roleSidebar').hidden = false;
+      }
+
+      // Back link goes to the dashboard of the user's own role
+      const home = {
+        admin: '/admin.html',
+        teacher: '/teacher.html',
+        parent: '/parent.html',
+            accountant: '/accountant.html',
+        principal: '/principal.html'
+      };
+      const back = document.getElementById('backLink');
+      if (home[me.user.role]) back.href = home[me.user.role];
+      else back.style.display = 'none';
+
+      if (me.user.role === 'admin' || me.user.role === 'principal') {
+        document.getElementById('postPanel').style.display = 'block';
+        loadClasses();
+      }
+      loadNotices();
+    }
+
+    init();
+  </script>
+
+  <script src="/notice-alerts.js" defer></script>
+  <script src="/admin-sidebar.js"></script>
+  <script src="/role-sidebar.js"></script>
+</body>
+</html>

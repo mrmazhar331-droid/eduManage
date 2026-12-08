@@ -49,6 +49,9 @@ app.get('/api/payment-config', function (req, res) {
     paymentDetails: String(process.env.PAYMENT_DETAILS || '').trim()
   });
 });
+app.get('/', function(req, res){
+  res.redirect("/index.html")
+})
 
 app.disable('x-powered-by');
 
